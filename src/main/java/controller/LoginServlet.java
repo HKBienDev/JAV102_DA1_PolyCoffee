@@ -86,7 +86,7 @@ public class LoginServlet extends HttpServlet {
         if ("ADMIN".equalsIgnoreCase(roleName)) {
             resp.sendRedirect(ctx + "/admin/dashboard");
         } else if ("STAFF".equalsIgnoreCase(roleName)) {
-            resp.sendRedirect(ctx + "/pos");
+            resp.sendRedirect(ctx + "/home");
         } else {
             resp.sendRedirect(ctx + "/");
         }

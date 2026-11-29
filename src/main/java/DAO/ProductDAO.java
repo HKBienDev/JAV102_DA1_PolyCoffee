@@ -210,21 +210,28 @@ public class ProductDAO implements CrudDAO<Product, Integer> {
         }
     }
 
-    public void savePrice(int productId, BigDecimal price) {
-        String updateSql = "UPDATE product_sizes SET price = ? WHERE product_id = ?";
+    private static final BigDecimal SIZE_L_EXTRA = new BigDecimal("6000");
+
+    public void savePrice(int productId, BigDecimal priceM) {
+        savePriceBySize(productId, "M", priceM);
+        savePriceBySize(productId, "L", priceM.add(SIZE_L_EXTRA));
+    }
+
+    private void savePriceBySize(int productId, String size, BigDecimal price) {
+        String updateSql = "UPDATE product_sizes SET price = ? WHERE product_id = ? AND size = ?";
         try {
-            int rows = JdbcUtil.executeUpdate(updateSql, price, productId);
+            int rows = JdbcUtil.executeUpdate(updateSql, price, productId, size);
             if (rows == 0) {
-                String insertSql = "INSERT INTO product_sizes (product_id, size, price, is_available) VALUES (?, 'M', ?, TRUE)";
-                JdbcUtil.executeUpdate(insertSql, productId, price);
+                String insertSql = "INSERT INTO product_sizes (product_id, size, price, is_available) VALUES (?, ?, ?, TRUE)";
+                JdbcUtil.executeUpdate(insertSql, productId, size, price);
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Lỗi lưu giá Product", e);
+            throw new RuntimeException("Lỗi lưu giá size " + size + " cho Product", e);
         }
     }
 
     public BigDecimal getPriceByProductId(int productId) {
-        String sql = "SELECT price FROM product_sizes WHERE product_id = ? ORDER BY id ASC LIMIT 1";
+        String sql = "SELECT price FROM product_sizes WHERE product_id = ? ORDER BY CASE WHEN size = 'M' THEN 0 ELSE 1 END, id ASC LIMIT 1";
         ResultSet rs = null;
         try {
             rs = JdbcUtil.executeQuery(sql, productId);

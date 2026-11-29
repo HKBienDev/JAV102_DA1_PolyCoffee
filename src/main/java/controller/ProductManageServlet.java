@@ -19,7 +19,7 @@ import jakarta.servlet.http.HttpSession;
 import utils.FileUtil;
 import utils.ParamUtil;
 
-@WebServlet({ "/product-manage", "/admin/product-manage" })
+@WebServlet("/admin/product-manage")
 @MultipartConfig(fileSizeThreshold = 1024 * 1024, maxFileSize = 5 * 1024 * 1024, maxRequestSize = 10 * 1024 * 1024)
 public class ProductManageServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;

@@ -8,19 +8,46 @@
                 <meta charset="UTF-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
                 <title>Quản Lý Sản Phẩm — PolyCoffee</title>
+                <link rel="preconnect" href="https://fonts.googleapis.com">
+                <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+                <link
+                    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap"
+                    rel="stylesheet">
+                <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/admin-dashboard.css">
                 <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/product-manage.css">
             </head>
 
             <body>
-                <div class="container">
-                    <div class="page-header">
-                        <div>
-                            <h1>Quản Lý Sản Phẩm</h1>
-                            <p class="subtitle">Thêm - Sửa - Xóa sản phẩm (Đầy đủ Tên, Giá, Hình ảnh, Phân loại)</p>
-                        </div>
-                        <a href="${pageContext.request.contextPath}/product-manage" class="btn btn-reset">Tải lại danh
-                            sách</a>
-                    </div>
+                <div class="admin-layout">
+                    <jsp:include page="/views/components/admin-sidebar.jsp">
+                        <jsp:param name="activePage" value="products" />
+                    </jsp:include>
+
+                    <div class="main-wrapper">
+                        <main class="product-content">
+                            <div class="container">
+                                <div class="page-header">
+                                    <div style="display: flex; align-items: center; gap: 12px;">
+                                        <button type="button" class="btn-menu-toggle" id="btnOpenSidebar"
+                                            aria-label="Mở thanh điều hướng" aria-controls="adminSidebar"
+                                            aria-expanded="false">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                                stroke-linejoin="round" aria-hidden="true">
+                                                <line x1="3" y1="6" x2="21" y2="6" />
+                                                <line x1="3" y1="12" x2="21" y2="12" />
+                                                <line x1="3" y1="18" x2="21" y2="18" />
+                                            </svg>
+                                        </button>
+                                        <div>
+                                            <h1>Quản Lý Sản Phẩm</h1>
+                                            <p class="subtitle">Thêm - Sửa - Xóa sản phẩm (Đầy đủ Tên, Giá, Hình ảnh, Phân loại)</p>
+                                        </div>
+                                    </div>
+                                    <a href="${pageContext.request.contextPath}/admin/product-manage" class="btn btn-reset">Tải lại
+                                        danh
+                                        sách</a>
+                                </div>
 
                     <c:if test="${not empty message}">
                         <div class="alert alert-success">${message}</div>
@@ -31,7 +58,7 @@
 
                     <div class="card">
                         <h2>Thông tin sản phẩm</h2>
-                        <form action="${pageContext.request.contextPath}/product-manage" method="post"
+                        <form action="${pageContext.request.contextPath}/admin/product-manage" method="post"
                             enctype="multipart/form-data">
                             <div class="form-grid">
                                 <div class="form-group">
@@ -101,7 +128,8 @@
                                     <button type="submit" name="action" value="delete" class="btn btn-delete"
                                         onclick="return confirm('Bạn có chắc muốn xóa sản phẩm này không?');">Xóa</button>
                                 </c:if>
-                                <a href="${pageContext.request.contextPath}/product-manage" class="btn btn-reset">Làm
+                                <a href="${pageContext.request.contextPath}/admin/product-manage"
+                                    class="btn btn-reset">Làm
                                     mới form</a>
                             </div>
                         </form>
@@ -110,7 +138,7 @@
                     <div class="card">
                         <div class="toolbar">
                             <h2 style="margin: 0;">Danh sách sản phẩm</h2>
-                            <form action="${pageContext.request.contextPath}/product-manage" method="get"
+                            <form action="${pageContext.request.contextPath}/admin/product-manage" method="get"
                                 class="search-form">
                                 <input type="text" name="keyword" value="${param.keyword}"
                                     placeholder="Tìm theo tên sản phẩm...">
@@ -167,10 +195,10 @@
                                                 </span>
                                             </td>
                                             <td class="actions-cell">
-                                                <a href="${pageContext.request.contextPath}/product-manage?action=edit&id=${p.id}"
+                                                <a href="${pageContext.request.contextPath}/admin/product-manage?action=edit&id=${p.id}"
                                                     class="btn btn-update btn-sm">Sửa</a>
 
-                                                <form action="${pageContext.request.contextPath}/product-manage"
+                                                <form action="${pageContext.request.contextPath}/admin/product-manage"
                                                     method="post">
                                                     <input type="hidden" name="id" value="${p.id}">
                                                     <button type="submit" name="action" value="delete"
@@ -188,6 +216,9 @@
                                 </tbody>
                             </table>
                         </div>
+                    </div>
+                </div>
+                        </main>
                     </div>
                 </div>
             </body>

@@ -1,13 +1,16 @@
 * {
     box-sizing: border-box;
-    font-family: "Segoe UI", Arial, sans-serif;
 }
 
 body {
     margin: 0;
-    padding: 24px;
     background-color: #f6f3ef;
     color: #2f2622;
+    font-family: var(--font-body, "Segoe UI", Arial, sans-serif);
+}
+
+.product-content {
+    padding: 24px 28px;
 }
 
 .container {
@@ -254,9 +257,17 @@ tbody tr:hover {
     color: #2e7d32;
 }
 
+.badge-active::before {
+    background-color: #2e7d32;
+}
+
 .badge-inactive {
     background-color: #ffebee;
     color: #c62828;
+}
+
+.badge-inactive::before {
+    background-color: #c62828;
 }
 
 .actions-cell {

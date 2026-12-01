@@ -1,0 +1,301 @@
+package controller;
+
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+
+import DAO.CartDAO;
+import DAO.CartItemDAO;
+import DAO.OrderDAO;
+import DAO.OrderItemDAO;
+import entity.Order;
+import entity.OrderItem;
+import entity.User;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import utils.AuthUtil;
+import utils.ParamUtil;
+
+/**
+ * Controller xử lý giỏ hàng của KHÁCH HÀNG mua trên web.
+ *
+ * URL: /cart
+ * Session key: "customerCart" (object Cart)
+ *
+ * AuthFilter KHÔNG chặn /cart → khách chưa đăng nhập vẫn thêm được vào giỏ.
+ * Chỉ khi checkout mới kiểm tra đăng nhập.
+ */
+@WebServlet("/cart")
+public class CartController extends HttpServlet {
+
+    private static final long serialVersionUID = 1L;
+
+    /** Session key lưu giỏ hàng khách hàng */
+    private static final String CART_KEY = "customerCart";
+
+    private final OrderDAO     orderDAO     = new OrderDAO();
+    private final OrderItemDAO orderItemDAO = new OrderItemDAO();
+
+    // =========================================================
+    // GET /cart → Hiển thị trang giỏ hàng
+    // =========================================================
+    @Override
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+
+        // Lấy flash message từ session (nếu có) rồi đưa vào request
+        HttpSession session = req.getSession(false);
+        if (session != null) {
+            Object msg = session.getAttribute("flashMessage");
+            Object err = session.getAttribute("flashError");
+            if (msg != null) {
+                req.setAttribute("message", msg);
+                session.removeAttribute("flashMessage");
+            }
+            if (err != null) {
+                req.setAttribute("error", err);
+                session.removeAttribute("flashError");
+            }
+        }
+
+        // Lấy giỏ hàng (nếu chưa có thì tạo mới rỗng)
+        CartDAO cart = getOrCreateCart(req);
+        req.setAttribute("cart", cart);
+
+        // Forward đến trang JSP (trang này sẽ làm sau)
+        req.getRequestDispatcher("/views/cart.jsp").forward(req, resp);
+    }
+
+    // =========================================================
+    // POST /cart → Xử lý các action: add, update, delete, clear, checkout
+    // =========================================================
+    @Override
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+
+        // Lấy action từ form (hidden input name="action")
+        String action = ParamUtil.getString(req, "action", "");
+
+        switch (action) {
+            case "add"      -> doAdd(req, resp);
+            case "update"   -> doUpdate(req, resp);
+            case "delete"   -> doDelete(req, resp);
+            case "clear"    -> doClear(req, resp);
+            case "checkout" -> doCheckout(req, resp);
+            default         -> resp.sendRedirect(req.getContextPath() + "/cart");
+        }
+    }
+
+    // =========================================================
+    // ADD: Thêm 1 sản phẩm vào giỏ
+    // =========================================================
+    /**
+     * Form cần gửi lên các field sau:
+     *   productId     (int)    — ID bảng products
+     *   productSizeId (int)    — ID bảng product_sizes
+     *   productName   (String) — Tên sản phẩm (để hiển thị)
+     *   imageUrl      (String) — Đường dẫn ảnh (để hiển thị)
+     *   size          (String) — "M" hoặc "L"
+     *   unitPrice     (double) — Đơn giá
+     *   quantity      (int)    — Số lượng (mặc định 1)
+     *   sugarLevel    (String) — "100%", "70%", "50%", "0%"
+     *   iceLevel      (String) — "100%", "70%", "50%", "0%"
+     */
+    private void doAdd(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        // Đọc dữ liệu từ form
+        int    productId     = ParamUtil.getInt(req, "productId", 0);
+        int    productSizeId = ParamUtil.getInt(req, "productSizeId", 0);
+        String productName   = ParamUtil.getString(req, "productName", "");
+        String imageUrl      = ParamUtil.getString(req, "imageUrl", "");
+        String size          = ParamUtil.getString(req, "size", "M");
+        double unitPriceRaw  = ParamUtil.getDouble(req, "unitPrice", 0.0);
+        int    quantity      = ParamUtil.getInt(req, "quantity", 1);
+        String sugarLevel    = ParamUtil.getString(req, "sugarLevel", "100%");
+        String iceLevel      = ParamUtil.getString(req, "iceLevel", "100%");
+
+        // Kiểm tra dữ liệu tối thiểu
+        if (productSizeId <= 0 || quantity <= 0) {
+            req.getSession(true).setAttribute("flashError", "Dữ liệu không hợp lệ.");
+            resp.sendRedirect(req.getContextPath() + "/cart");
+            return;
+        }
+
+        // Chuyển unitPrice từ double → BigDecimal (tránh sai số tiền)
+        BigDecimal unitPrice = BigDecimal.valueOf(unitPriceRaw);
+
+        // Tạo CartItem từ dữ liệu form
+        CartItemDAO newItem = new CartItemDAO(
+            productSizeId, quantity, unitPrice,
+            sugarLevel, iceLevel,
+            productId, productName, imageUrl, size
+        );
+
+        // Thêm vào giỏ (Cart tự xử lý logic gộp nếu trùng)
+        CartDAO cart = getOrCreateCart(req);
+        cart.addItem(newItem);
+
+        // Redirect về trang giỏ hàng (POST → redirect → GET)
+        resp.sendRedirect(req.getContextPath() + "/cart");
+    }
+
+    // =========================================================
+    // UPDATE: Cập nhật số lượng 1 dòng trong giỏ
+    // =========================================================
+    /**
+     * Form cần gửi:
+     *   productSizeId (int)    — dòng nào cần sửa
+     *   sugarLevel    (String) — để xác định đúng dòng
+     *   iceLevel      (String) — để xác định đúng dòng
+     *   quantity      (int)    — số lượng mới (nếu <= 0 sẽ tự động xóa dòng)
+     */
+    private void doUpdate(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        int    productSizeId = ParamUtil.getInt(req, "productSizeId", 0);
+        String sugarLevel    = ParamUtil.getString(req, "sugarLevel", "");
+        String iceLevel      = ParamUtil.getString(req, "iceLevel", "");
+        int    quantity      = ParamUtil.getInt(req, "quantity", 0);
+
+        CartDAO cart = getOrCreateCart(req);
+        cart.updateItem(productSizeId, sugarLevel, iceLevel, quantity);
+
+        resp.sendRedirect(req.getContextPath() + "/cart");
+    }
+
+    // =========================================================
+    // DELETE: Xóa 1 dòng khỏi giỏ
+    // =========================================================
+    /**
+     * Form cần gửi:
+     *   productSizeId, sugarLevel, iceLevel — để xác định đúng dòng cần xóa
+     */
+    private void doDelete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        int    productSizeId = ParamUtil.getInt(req, "productSizeId", 0);
+        String sugarLevel    = ParamUtil.getString(req, "sugarLevel", "");
+        String iceLevel      = ParamUtil.getString(req, "iceLevel", "");
+
+        CartDAO cart = getOrCreateCart(req);
+        cart.removeItem(productSizeId, sugarLevel, iceLevel);
+
+        resp.sendRedirect(req.getContextPath() + "/cart");
+    }
+
+    // =========================================================
+    // CLEAR: Xóa toàn bộ giỏ hàng
+    // =========================================================
+    private void doClear(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        CartDAO cart = getOrCreateCart(req);
+        cart.clear();
+        resp.sendRedirect(req.getContextPath() + "/cart");
+    }
+
+    // =========================================================
+    // CHECKOUT: Đặt hàng — tạo Order + OrderItem vào DB
+    // =========================================================
+    /**
+     * Luồng checkout:
+     *   1. Kiểm tra giỏ hàng có rỗng không
+     *   2. Lấy user đăng nhập (nếu có) → lấy customerId
+     *   3. Tạo entity Order → lưu vào DB (OrderDAO.create)
+     *   4. Duyệt từng CartItem → tạo entity OrderItem → lưu vào DB (OrderItemDAO.create)
+     *   5. Xóa giỏ hàng
+     *   6. Redirect về trang xác nhận
+     *
+     * Form có thể gửi thêm: customerName, customerPhone, note, paymentMethod
+     */
+    private void doCheckout(HttpServletRequest req, HttpServletResponse resp)
+            throws IOException {
+
+        CartDAO cart = getOrCreateCart(req);
+
+        // Kiểm tra giỏ rỗng
+        if (cart.isEmpty()) {
+            req.getSession(true).setAttribute("flashError", "Giỏ hàng đang trống, vui lòng thêm sản phẩm.");
+            resp.sendRedirect(req.getContextPath() + "/cart");
+            return;
+        }
+
+        // Lấy thông tin user đang đăng nhập (khách có thể chưa đăng nhập)
+        User    currentUser = AuthUtil.getUser(req);
+        Integer customerId  = (currentUser != null) ? currentUser.getId() : null;
+
+        // Đọc thêm thông tin từ form checkout
+        String customerName  = ParamUtil.getString(req, "customerName", "");
+        String customerPhone = ParamUtil.getString(req, "customerPhone", "");
+        String note          = ParamUtil.getString(req, "note", "");
+        String paymentMethod = ParamUtil.getString(req, "paymentMethod", "CASH");
+
+        // Tính tổng tiền
+        BigDecimal totalAmount    = cart.getTotalAmount();
+        BigDecimal discountAmount = BigDecimal.ZERO;        // Chưa có voucher → discount = 0
+        BigDecimal finalAmount    = totalAmount.subtract(discountAmount);
+
+        // Tạo entity Order
+        Order order = Order.builder()
+                .customerId(customerId)
+                .staffId(null)                   // Khách đặt online → không có nhân viên
+                .shiftId(null)
+                .pagerId(null)
+                .orderType("ONLINE")             // Đặt qua web
+                .totalAmount(totalAmount)
+                .discountAmount(discountAmount)
+                .finalAmount(finalAmount)
+                .status("PENDING")               // Mới đặt → trạng thái chờ xử lý
+                .paymentMethod(paymentMethod)
+                .customerName(customerName)
+                .customerPhone(customerPhone)
+                .note(note)
+                .orderDate(new Timestamp(System.currentTimeMillis()))
+                .build();
+
+        // Lưu Order vào DB → orderDAO.create sẽ set lại order.id sau khi INSERT RETURNING id
+        int result = orderDAO.create(order);
+        if (result == 0) {
+            req.getSession(true).setAttribute("flashError", "Đặt hàng thất bại, vui lòng thử lại.");
+            resp.sendRedirect(req.getContextPath() + "/cart");
+            return;
+        }
+
+        // Lưu từng OrderItem vào DB
+        for (CartItemDAO item : cart.getItems()) {
+            OrderItem orderItem = OrderItem.builder()
+                    .orderId(order.getId())                 // ID order vừa tạo
+                    .productSizeId(item.getProductSizeId())
+                    .quantity(item.getQuantity())
+                    .unitPrice(item.getUnitPrice())
+                    .sugarLevel(item.getSugarLevel())
+                    .iceLevel(item.getIceLevel())
+                    .subtotal(item.getSubtotal())           // Tính sẵn từ CartItem
+                    .build();
+            orderItemDAO.create(orderItem);
+        }
+
+        // Xóa giỏ hàng sau khi đặt hàng thành công
+        cart.clear();
+
+        // Thông báo thành công và redirect
+        req.getSession(true).setAttribute("flashMessage",
+                "Đặt hàng thành công! Mã đơn hàng: #" + order.getId());
+        resp.sendRedirect(req.getContextPath() + "/cart");
+    }
+
+    // =========================================================
+    // HELPER: Lấy giỏ hàng từ Session, tạo mới nếu chưa có
+    // =========================================================
+    /**
+     * Nếu Session chưa có "customerCart" → tạo Cart mới rồi lưu vào Session.
+     * Session được tạo bằng getSession(true) để luôn tồn tại
+     * (kể cả khách chưa đăng nhập).
+     */
+    private CartDAO getOrCreateCart(HttpServletRequest req) {
+        HttpSession session = req.getSession(true);  // true = tạo mới nếu chưa có
+        CartDAO cart = (CartDAO) session.getAttribute(CART_KEY);
+        if (cart == null) {
+            cart = new CartDAO();
+            session.setAttribute(CART_KEY, cart);
+        }
+        return cart;
+    }
+}

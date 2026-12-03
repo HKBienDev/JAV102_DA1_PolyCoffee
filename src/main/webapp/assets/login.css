@@ -1,6 +1,10 @@
+@view-transition {
+    navigation: auto;
+}
+
 * {
     box-sizing: border-box;
-    font-family: "Segoe UI", Arial, sans-serif;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
 }
 
 body {
@@ -9,47 +13,105 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px;
-    background: linear-gradient(135deg, #f6f3ef 0%, #eadfd6 100%);
+    padding: 24px 16px;
     color: #2f2622;
+    background:
+        radial-gradient(circle at 15% 20%, rgba(198, 155, 118, 0.28) 0%, transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(111, 78, 55, 0.22) 0%, transparent 48%),
+        linear-gradient(135deg, #faf6f1 0%, #efe4d8 52%, #e6d5c5 100%);
+    background-attachment: fixed;
+    overflow-x: hidden;
+}
+
+@keyframes cardEnter {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes alertDrop {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .login-wrapper {
     width: 100%;
-    max-width: 420px;
+    max-width: 430px;
+    view-transition-name: auth-card;
+    animation: cardEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.login-wrapper.register-wrapper {
+    max-width: 510px;
 }
 
 .login-card {
-    background-color: #ffffff;
-    border: 1px solid #eadfd6;
-    border-radius: 14px;
-    padding: 36px 32px;
-    box-shadow: 0 10px 28px rgba(75, 46, 43, 0.12);
+    position: relative;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(226, 207, 191, 0.9);
+    border-radius: 18px;
+    padding: 36px 32px 30px;
+    box-shadow:
+        0 18px 40px -12px rgba(75, 46, 43, 0.16),
+        0 4px 12px rgba(75, 46, 43, 0.06);
+    overflow: hidden;
+}
+
+/* Dải nhấn màu cà phê trên đỉnh card */
+.login-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #b6895b 0%, #6f4e37 50%, #4b2e2b 100%);
 }
 
 .brand-header {
     text-align: center;
-    margin-bottom: 24px;
+    margin-bottom: 22px;
 }
 
 .brand-icon {
-    width: 56px;
-    height: 56px;
+    width: 60px;
+    height: 60px;
     margin: 0 auto 12px;
-    border-radius: 50%;
-    background-color: #f6efe9;
+    border-radius: 16px;
+    background: linear-gradient(145deg, #fffaf5 0%, #f1e3d5 100%);
     color: #6f4e37;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 26px;
-    border: 1px solid #e5d5c8;
+    font-size: 28px;
+    border: 1px solid #e5d2c1;
+    box-shadow: 0 6px 16px rgba(111, 78, 55, 0.12);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+
+.brand-icon:hover {
+    transform: translateY(-2px) rotate(-4deg);
+    box-shadow: 0 10px 20px rgba(111, 78, 55, 0.18);
 }
 
 .brand-header h1 {
     margin: 0;
     font-size: 26px;
-    color: #4b2e2b;
+    font-weight: 700;
+    color: #3f2421;
     letter-spacing: 0.3px;
 }
 
@@ -59,34 +121,75 @@ body {
     color: #7c6a63;
 }
 
+/* Tab chuyển qua lại giữa Đăng nhập & Đăng ký */
+.auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 5px;
+    margin-bottom: 22px;
+    background-color: #f4ebe3;
+    border: 1px solid #e7d8ca;
+    border-radius: 12px;
+}
+
+.auth-tab {
+    text-align: center;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #7c6a63;
+    text-decoration: none;
+    transition: background-color 0.22s ease, color 0.22s ease, transform 0.18s ease, box-shadow 0.22s ease;
+}
+
+.auth-tab:hover {
+    color: #4b2e2b;
+    background-color: rgba(255, 255, 255, 0.55);
+}
+
+.auth-tab.active {
+    background-color: #ffffff;
+    color: #6f4e37;
+    box-shadow: 0 3px 10px rgba(75, 46, 43, 0.1);
+}
+
 .alert {
     padding: 11px 14px;
-    border-radius: 8px;
+    border-radius: 10px;
     margin-bottom: 18px;
     font-size: 14px;
-    line-height: 1.4;
+    line-height: 1.45;
+    animation: alertDrop 0.25s ease-out both;
 }
 
 .alert-error {
-    background-color: #ffebee;
+    background-color: #fff0f1;
     color: #b71c1c;
-    border: 1px solid #ffcdd2;
+    border: 1px solid #f7c6ca;
 }
 
 .alert-success {
-    background-color: #e8f5e9;
+    background-color: #eef8f0;
     color: #256029;
-    border: 1px solid #c8e6c9;
+    border: 1px solid #c5e6cb;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
 }
 
 .form-group {
-    margin-bottom: 18px;
+    margin-bottom: 16px;
 }
 
 .form-group label {
     display: block;
     margin-bottom: 6px;
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 600;
     color: #4b2e2b;
 }
@@ -96,17 +199,21 @@ body {
     padding: 11px 13px;
     font-size: 14px;
     color: #2f2622;
-    background-color: #fcfaf8;
-    border: 1px solid #d8c8bc;
-    border-radius: 8px;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    background-color: #fdfbf9;
+    border: 1.5px solid #dfd0c4;
+    border-radius: 10px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.input-control:hover {
+    border-color: #c4ab97;
 }
 
 .input-control:focus {
     outline: none;
     background-color: #ffffff;
     border-color: #6f4e37;
-    box-shadow: 0 0 0 3px rgba(111, 78, 55, 0.15);
+    box-shadow: 0 0 0 3.5px rgba(111, 78, 55, 0.14);
 }
 
 .password-box {
@@ -125,41 +232,59 @@ body {
     background: transparent;
     border: none;
     color: #6f4e37;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
-    padding: 4px 8px;
-    border-radius: 4px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    transition: background-color 0.18s ease, color 0.18s ease;
 }
 
 .btn-toggle-pw:hover {
     background-color: #f3ebe4;
+    color: #4b2e2b;
 }
 
 .btn-submit {
     width: 100%;
-    margin-top: 6px;
-    padding: 12px;
-    background-color: #6f4e37;
+    margin-top: 8px;
+    padding: 13px 16px;
+    background: linear-gradient(135deg, #7d583e 0%, #5e3e29 100%);
     color: #ffffff;
     border: none;
-    border-radius: 8px;
+    border-radius: 10px;
     font-size: 15px;
     font-weight: 600;
+    letter-spacing: 0.2px;
     cursor: pointer;
-    transition: background-color 0.2s;
+    box-shadow: 0 6px 16px rgba(111, 78, 55, 0.24);
+    transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
 
-.btn-submit:hover {
-    background-color: #593c28;
+.btn-submit:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+    box-shadow: 0 10px 22px rgba(111, 78, 55, 0.3);
+    filter: brightness(1.04);
+}
+
+.btn-submit:active:not(:disabled) {
+    transform: translateY(0);
+    box-shadow: 0 4px 10px rgba(111, 78, 55, 0.22);
+}
+
+.btn-submit:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
 }
 
 .login-footer {
-    margin-top: 20px;
+    margin-top: 22px;
     padding-top: 16px;
-    border-top: 1px solid #efe7df;
+    border-top: 1px solid #efe6dd;
     text-align: center;
-    font-size: 13px;
+    font-size: 13.5px;
     color: #7c6a63;
 }
 
@@ -167,8 +292,38 @@ body {
     color: #6f4e37;
     text-decoration: none;
     font-weight: 600;
+    transition: color 0.18s ease;
 }
 
 .login-footer a:hover {
+    color: #4b2e2b;
     text-decoration: underline;
+}
+
+@media (max-width: 520px) {
+    .login-card {
+        padding: 28px 20px 24px;
+    }
+
+    .form-row {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+}
+
+/* Tôn trọng tùy chọn giảm chuyển động của hệ điều hành (a11y) */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+
+/* Tôn trọng tùy chọn giảm chuyển động của hệ điều hành (a11y) */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
 }

@@ -64,6 +64,7 @@ public class LoginServlet extends HttpServlet {
             req.getSession(true);
             req.changeSessionId();
             AuthUtil.setUser(req, user, roleName);
+            CartController.syncCartOnLogin(req, user.getId());
 
             redirectByRole(req, resp, roleName);
 
@@ -86,7 +87,7 @@ public class LoginServlet extends HttpServlet {
         if ("ADMIN".equalsIgnoreCase(roleName)) {
             resp.sendRedirect(ctx + "/admin/dashboard");
         } else if ("STAFF".equalsIgnoreCase(roleName)) {
-            resp.sendRedirect(ctx + "/pos");
+            resp.sendRedirect(ctx + "/home");
         } else {
             resp.sendRedirect(ctx + "/");
         }

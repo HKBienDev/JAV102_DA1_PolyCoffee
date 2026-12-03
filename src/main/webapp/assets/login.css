@@ -28,6 +28,7 @@ body {
         opacity: 0;
         transform: translateY(14px) scale(0.985);
     }
+
     to {
         opacity: 1;
         transform: translateY(0) scale(1);
@@ -39,6 +40,7 @@ body {
         opacity: 0;
         transform: translateY(-6px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -313,7 +315,10 @@ body {
 
 /* Tôn trọng tùy chọn giảm chuyển động của hệ điều hành (a11y) */
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
+
+    *,
+    *::before,
+    *::after {
         animation-duration: 0.01ms !important;
         transition-duration: 0.01ms !important;
     }
@@ -322,7 +327,10 @@ body {
 
 /* Tôn trọng tùy chọn giảm chuyển động của hệ điều hành (a11y) */
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
+
+    *,
+    *::before,
+    *::after {
         animation-duration: 0.01ms !important;
         transition-duration: 0.01ms !important;
     }

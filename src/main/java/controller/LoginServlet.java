@@ -64,6 +64,7 @@ public class LoginServlet extends HttpServlet {
             req.getSession(true);
             req.changeSessionId();
             AuthUtil.setUser(req, user, roleName);
+            CartController.syncCartOnLogin(req, user.getId());
 
             redirectByRole(req, resp, roleName);
 

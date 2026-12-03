@@ -132,7 +132,7 @@
                                     <c:otherwise>
                                         <a href="${pageContext.request.contextPath}/login"
                                             class="btn btn-outline-light btn-sm">Đăng nhập</a>
-                                        <a href="javascript:void(0)" onclick="alert('Chức năng đang phát triển!')"
+                                        <a href="${pageContext.request.contextPath}/register"
                                             class="btn btn-accent btn-sm">Đăng ký</a>
                                     </c:otherwise>
                                 </c:choose>

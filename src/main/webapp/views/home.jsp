@@ -78,10 +78,10 @@
                                 <a href="#menu-section" class="nav-link">Thực đơn</a>
 
                                 <!-- Nút Giỏ hàng -->
-                                <a href="javascript:void(0)" onclick="alert('Chức năng đang phát triển!')"
-                                    class="nav-cart-btn" title="Giỏ hàng">
-                                    🛒 <span>Giỏ hàng</span>
-                                    <span class="cart-badge" id="navCartBadge">0</span>
+                                <a href="${pageContext.request.contextPath}/cart"
+                                class="nav-cart-btn" title="Giỏ hàng">
+                                🛒 <span>Giỏ hàng</span>
+                                <span class="cart-badge" id="navCartBadge">${not empty sessionScope.customerCart ? sessionScope.customerCart.totalQuantity : 0}</span>
                                 </a>
 
                                 <!-- Chưa đăng nhập: hiện Đăng nhập & Đăng ký | Đã đăng nhập: hiện Avatar -->
@@ -571,42 +571,60 @@
                             });
                         }
 
-                        // ===== 4. GIỎ HÀNG =====
-                        function getCart() {
-                            try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; }
-                            catch (e) { return []; }
-                        }
-
-                        function updateCartBadge() {
-                            const badge = document.getElementById("navCartBadge");
-                            if (!badge) return;
-                            const total = getCart().reduce((sum, item) => sum + (item.qty || 1), 0);
-                            badge.textContent = total;
-                        }
-
+                     // ===== 4. GIỎ HÀNG (Liên kết trực tiếp với CartController /cart) =====
                         function addToCartFromCard(triggerEl) {
                             const card = triggerEl.classList.contains("product-card")
                                 ? triggerEl
                                 : triggerEl.closest(".product-card");
                             if (!card) return;
-                            const id = card.getAttribute("data-product-id");
-                            const name = card.getAttribute("data-product-name");
-                            const activeSize = card.querySelector(".size-chip.is-active");
-                            const size = activeSize ? activeSize.getAttribute("data-size") : "Mặc định";
-                            const priceText = activeSize
-                                ? activeSize.getAttribute("data-price")
-                                : (card.querySelector(".product-card__price")?.textContent.trim() || "0");
 
-                            const cart = getCart();
-                            const existing = cart.find(i => i.id === id && i.size === size);
-                            if (existing) {
-                                existing.qty += 1;
-                            } else {
-                                cart.push({ id, name, size, priceText, qty: 1 });
+                            const productId = card.getAttribute("data-product-id") || "0";
+                            const productName = card.getAttribute("data-product-name") || "";
+                            const imageUrl = card.getAttribute("data-product-image") || "";
+                            const activeSize = card.querySelector(".size-chip.is-active");
+
+                            if (!activeSize) {
+                                alert("Sản phẩm này chưa có size/giá để thêm vào giỏ.");
+                                return;
                             }
-                            localStorage.setItem(CART_KEY, JSON.stringify(cart));
-                            updateCartBadge();
-                            alert("Đã thêm \"" + name + "\" (Size " + size + ") vào giỏ hàng!");
+
+                            const productSizeId = activeSize.getAttribute("data-size-id") || "0";
+                            const size = activeSize.getAttribute("data-size") || "M";
+                            const priceText = activeSize.getAttribute("data-price") || "0";
+                            const unitPrice = priceText.replace(/[^\d]/g, "") || "0";
+
+                            const params = new URLSearchParams({
+                                action: "add",
+                                productId: productId,
+                                productSizeId: productSizeId,
+                                productName: productName,
+                                imageUrl: imageUrl,
+                                size: size,
+                                unitPrice: unitPrice,
+                                quantity: "1",
+                                sugarLevel: "100%",
+                                iceLevel: "100%"
+                            });
+
+                            fetch(CONTEXT_PATH + "/cart", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+                                body: params.toString()
+                            }).then(res => {
+                                if (res.ok) {
+                                    const badge = document.getElementById("navCartBadge");
+                                    if (badge) {
+                                        badge.textContent = (parseInt(badge.textContent, 10) || 0) + 1;
+                                    }
+                                    if (confirm('Đã thêm "' + productName + '" (Size ' + size + ') vào giỏ!\nBạn có muốn chuyển đến trang Giỏ hàng ngay không?')) {
+                                        window.location.href = CONTEXT_PATH + "/cart";
+                                    }
+                                } else {
+                                    alert("Không thể thêm vào giỏ hàng. Vui lòng thử lại!");
+                                }
+                            }).catch(() => {
+                                alert("Lỗi kết nối tới máy chủ!");
+                            });
                         }
 
                         function addToCartFromModal() {
@@ -615,9 +633,6 @@
                                 closeProductModal();
                             }
                         }
-
-                        updateCartBadge();
-                    </script>
                 </body>
 
                 </html>

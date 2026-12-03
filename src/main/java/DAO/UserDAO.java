@@ -232,6 +232,26 @@ public class UserDAO implements CrudDAO<User, Integer> {
         sql.append(" ORDER BY u.id DESC");
         return findBySql(sql.toString(), params.toArray());
     }
+    
+    /** Tìm khách hàng chính xác theo số điện thoại (dùng cho POS tìm thành viên) */
+    public User findByPhone(String phone) {
+        if (phone == null || phone.isBlank()) {
+            return null;
+        }
+        String sql = "SELECT * FROM users WHERE TRIM(phone) = TRIM(?) LIMIT 1";
+        List<User> list = findBySql(sql, phone);
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    /** Cộng hoặc trừ điểm tích lũy cho thành viên (không để âm) */
+    public int addLoyaltyPoints(int userId, int pointsDelta) {
+        String sql = "UPDATE users SET loyalty_points = GREATEST(0, COALESCE(loyalty_points, 0) + ?) WHERE id = ?";
+        try {
+            return JdbcUtil.executeUpdate(sql, pointsDelta, userId);
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi cập nhật điểm tích lũy", e);
+        }
+    }
 
     private void closeResultSet(ResultSet rs) {
         if (rs == null)

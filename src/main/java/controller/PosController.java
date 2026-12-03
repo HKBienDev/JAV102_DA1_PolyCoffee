@@ -25,6 +25,12 @@ import jakarta.servlet.http.HttpSession;
 import utils.AuthUtil;
 import utils.ParamUtil;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import DAO.ProductSizeDAO;
+import entity.ProductSize;
+
 /**
  * Controller màn hình POS dành cho NHÂN VIÊN tạo bill tại quầy.
  *
@@ -46,7 +52,8 @@ public class PosController extends HttpServlet {
     private final CategoryDAO  categoryDAO  = new CategoryDAO();
     private final OrderDAO     orderDAO     = new OrderDAO();
     private final OrderItemDAO orderItemDAO = new OrderItemDAO();
-
+    private final ProductSizeDAO productSizeDAO = new ProductSizeDAO();
+    
     // =========================================================
     // GET /pos → Hiển thị màn hình POS
     // =========================================================
@@ -93,6 +100,14 @@ public class PosController extends HttpServlet {
         req.setAttribute("categories",      categories);
         req.setAttribute("posCart",         posCart);
         req.setAttribute("selectedCategory", categoryId);
+        
+        // Lấy size & giá từng sản phẩm để hiển thị nút bấm trên màn hình POS
+        Map<Integer, List<ProductSize>> productSizesMap = new HashMap<>();
+        for (ProductSize ps : productSizeDAO.findAllAvailable()) {
+            productSizesMap.computeIfAbsent(ps.getProductId(), k -> new ArrayList<>()).add(ps);
+        }
+        req.setAttribute("productSizesMap", productSizesMap);
+        req.setAttribute("staff", AuthUtil.getUser(req));
 
         // Forward đến trang JSP (sẽ làm giao diện sau)
         req.getRequestDispatcher("/views/pos.jsp").forward(req, resp);

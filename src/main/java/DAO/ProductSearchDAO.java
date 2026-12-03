@@ -38,51 +38,54 @@ public class ProductSearchDAO {
     }
 
     /**
-     * Tìm kiếm sản phẩm theo tên (từng chữ, tên hoàn chỉnh hoặc các từ tương ứng)
-     * kết hợp lọc theo phân loại danh mục (categoryId).
-     */
-    public List<Product> searchAndFilter(String keyword, int categoryId) {
-        StringBuilder sql = new StringBuilder(
-                "SELECT p.* FROM products p "
-              + "LEFT JOIN categories c ON p.category_id = c.id "
-              + "WHERE COALESCE(p.is_available, TRUE) = TRUE "
-              + "AND (c.id IS NULL OR COALESCE(c.is_active, TRUE) = TRUE) ");
+ * LUỒNG DỮ LIỆU: Lấy danh sách sản phẩm từ bảng `products`
+ * - Lấy cả món Còn món (true) và Hết món (false) để giao diện hiển thị đúng trạng thái
+ * - Lọc theo danh mục (categoryId) và từ khóa (keyword) nếu người dùng có chọn
+ * - Sắp xếp món còn hàng lên trên, hết hàng xuống dưới
+ */
+public List<Product> searchAndFilter(String keyword, int categoryId) {
+    // 1. Câu SQL gốc: chỉ ẩn sản phẩm thuộc danh mục đã bị khóa (is_active = false)
+    StringBuilder sql = new StringBuilder(
+            "SELECT p.* FROM products p "
+          + "LEFT JOIN categories c ON p.category_id = c.id "
+          + "WHERE (c.id IS NULL OR COALESCE(c.is_active, TRUE) = TRUE) ");
 
-        List<Object> params = new ArrayList<>();
+    List<Object> params = new ArrayList<>();
 
-        // Lọc theo danh mục nếu có chọn
-        if (categoryId > 0) {
-            sql.append("AND p.category_id = ? ");
-            params.add(categoryId);
-        }
+    // 2. Nếu có chọn danh mục -> thêm điều kiện lọc theo category_id
+    if (categoryId > 0) {
+        sql.append("AND p.category_id = ? ");
+        params.add(categoryId);
+    }
 
-        // Tìm kiếm từng chữ / nhiều từ rời rạc / tên hoàn chỉnh (ILIKE không phân biệt hoa thường)
-        if (keyword != null && !keyword.trim().isEmpty()) {
-            String[] tokens = keyword.trim().split("\\s+");
-            for (String token : tokens) {
-                sql.append("AND (p.name ILIKE ? OR COALESCE(p.description, '') ILIKE ?) ");
-                String pattern = "%" + token + "%";
-                params.add(pattern);
-                params.add(pattern);
-            }
-        }
-
-        sql.append("ORDER BY p.id ASC");
-
-        List<Product> list = new ArrayList<>();
-        ResultSet rs = null;
-        try {
-            rs = JdbcUtil.executeQuery(sql.toString(), params.toArray());
-            while (rs.next()) {
-                list.add(mapProduct(rs));
-            }
-            return list;
-        } catch (SQLException e) {
-            throw new RuntimeException("Lỗi tìm kiếm và lọc sản phẩm", e);
-        } finally {
-            closeResultSet(rs);
+    // 3. Nếu có gõ từ khóa -> tách từng từ và tìm không phân biệt hoa/thường (ILIKE)
+    if (keyword != null && !keyword.trim().isEmpty()) {
+        for (String token : keyword.trim().split("\\s+")) {
+            sql.append("AND (p.name ILIKE ? OR COALESCE(p.description, '') ILIKE ?) ");
+            String pattern = "%" + token + "%";
+            params.add(pattern);
+            params.add(pattern);
         }
     }
+
+    // 4. Đẩy món còn hàng lên đầu, sau đó sắp xếp theo ID tăng dần
+    sql.append("ORDER BY COALESCE(p.is_available, TRUE) DESC, p.id ASC");
+
+    // 5. Thực thi SQL và chuyển từng dòng ResultSet thành đối tượng Product
+    List<Product> list = new ArrayList<>();
+    ResultSet rs = null;
+    try {
+        rs = JdbcUtil.executeQuery(sql.toString(), params.toArray());
+        while (rs.next()) {
+            list.add(mapProduct(rs));
+        }
+        return list;
+    } catch (SQLException e) {
+        throw new RuntimeException("Lỗi tìm kiếm và lọc sản phẩm", e);
+    } finally {
+        closeResultSet(rs);
+    }
+}
 
     // Lọc nhanh sản phẩm theo danh mục
     public List<Product> filterByCategory(int categoryId) {

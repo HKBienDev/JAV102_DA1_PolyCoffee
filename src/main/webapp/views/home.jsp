@@ -278,306 +278,204 @@
         </div>
     </footer>
 
-        <script>
-        const CONTEXT_PATH = "${pageContext.request.contextPath}";
-        const IS_LOGGED_IN = "${not empty sessionScope.currentUser}" === "true";
-        const GUEST_HISTORY_KEY = "polycoffee_guest_search_history";
-        const CART_KEY = "polycoffee_cart";
-        let currentModalCard = null;
+<script>
+    // ===== CẤU HÌNH CHUNG (nhận biến từ JSP) =====
+    const $ = id => document.getElementById(id); // Viết tắt lấy phần tử theo ID
+    const CONTEXT_PATH = "${pageContext.request.contextPath}";
+    const IS_LOGGED_IN = "${not empty sessionScope.currentUser}" === "true";
+    const GUEST_HISTORY_KEY = "polycoffee_guest_search_history";
+    const CART_KEY = "polycoffee_cart";
+    let currentModalCard = null;
 
-        // ===== 1. CHỌN SIZE & POPUP CHI TIẾT SẢN PHẨM =====
-        function selectCardSize(buttonEl) {
-            const card = buttonEl.closest(".product-card");
-            if (!card) return;
+    // ===== 1. CHỌN SIZE & POPUP CHI TIẾT SẢN PHẨM =====
+    // Đổi nút Size đang chọn và cập nhật giá hiển thị trên thẻ sản phẩm
+    function selectCardSize(buttonEl) {
+        const card = buttonEl.closest(".product-card");
+        if (!card) return;
+        card.querySelectorAll(".size-chip").forEach(btn => btn.classList.remove("is-active"));
+        buttonEl.classList.add("is-active");
+        const priceEl = card.querySelector(".product-card__price");
+        if (priceEl && buttonEl.dataset.price) priceEl.textContent = buttonEl.dataset.price;
+    }
 
-            card.querySelectorAll(".size-chip").forEach(btn => btn.classList.remove("is-active"));
-            buttonEl.classList.add("is-active");
+    // Mở popup chi tiết: đọc thông tin từ các thuộc tính data-product-* của thẻ vừa bấm
+    function openProductModal(triggerEl) {
+        const card = triggerEl.classList.contains("product-card") ? triggerEl : triggerEl.closest(".product-card");
+        if (!card) return;
+        currentModalCard = card;
 
-            const priceEl = card.querySelector(".product-card__price");
-            const newPrice = buttonEl.getAttribute("data-price");
-            if (priceEl && newPrice) {
-                priceEl.textContent = newPrice;
-            }
+        const isAvailable = card.dataset.productAvailable !== "false";
+        const imageUrl = card.dataset.productImage || "";
+
+        // Điền thông tin cơ bản vào modal
+        $("modalCategory").textContent = card.dataset.productCategory || "Thực đơn";
+        $("modalStatus").textContent = isAvailable ? "Còn món" : "Hết món";
+        $("modalStatus").className = "modal-status " + (isAvailable ? "is-available" : "is-unavailable");
+        $("modalTitle").textContent = card.dataset.productName || "";
+        $("modalDesc").textContent = card.dataset.productDesc || "";
+        if ($("modalAddCartBtn")) $("modalAddCartBtn").disabled = !isAvailable;
+
+        // Xử lý hiển thị ảnh hoặc placeholder nếu không có ảnh
+        const modalImg = $("modalImage"), modalPlaceholder = $("modalPlaceholder");
+        if (imageUrl) {
+            modalImg.src = imageUrl;
+            modalImg.alt = card.dataset.productName || "";
+            modalImg.style.display = "block";
+            modalPlaceholder.style.display = "none";
+            modalImg.onerror = () => { modalImg.style.display = "none"; modalPlaceholder.style.display = "flex"; };
+        } else {
+            modalImg.style.display = "none";
+            modalPlaceholder.style.display = "flex";
         }
 
-        function openProductModal(triggerEl) {
-            const card = triggerEl.classList.contains("product-card")
-                ? triggerEl
-                : triggerEl.closest(".product-card");
-            if (!card) return;
-            currentModalCard = card;
+        // Tạo danh sách nút chọn Size trong modal đồng bộ với thẻ bên ngoài
+        const modalSizes = $("modalSizes"), modalPrice = $("modalSelectedPrice");
+        modalSizes.innerHTML = "";
+        const cardSizeBtns = card.querySelectorAll(".size-chip");
 
-            const modal = document.getElementById("productModal");
-            const modalImg = document.getElementById("modalImage");
-            const modalPlaceholder = document.getElementById("modalPlaceholder");
-            const modalCategory = document.getElementById("modalCategory");
-            const modalStatus = document.getElementById("modalStatus");
-            const modalTitle = document.getElementById("modalTitle");
-            const modalDesc = document.getElementById("modalDesc");
-            const modalSizes = document.getElementById("modalSizes");
-            const modalPrice = document.getElementById("modalSelectedPrice");
-            const modalAddBtn = document.getElementById("modalAddCartBtn");
-
-            const name = card.getAttribute("data-product-name") || "";
-            const category = card.getAttribute("data-product-category") || "Thực đơn";
-            const desc = card.getAttribute("data-product-desc") || "";
-            const imageUrl = card.getAttribute("data-product-image") || "";
-            const isAvailable = card.getAttribute("data-product-available") !== "false";
-
-            modalCategory.textContent = category;
-            modalStatus.textContent = isAvailable ? "Còn món" : "Hết món";
-            modalStatus.className = "modal-status " + (isAvailable ? "is-available" : "is-unavailable");
-            modalTitle.textContent = name;
-            modalDesc.textContent = desc;
-            modalPrice.textContent = "";
-            if (modalAddBtn) modalAddBtn.disabled = !isAvailable;
-
-            if (imageUrl) {
-                modalImg.src = imageUrl;
-                modalImg.alt = name;
-                modalImg.style.display = "block";
-                modalPlaceholder.style.display = "none";
-                modalImg.onerror = function () {
-                    modalImg.style.display = "none";
-                    modalPlaceholder.style.display = "flex";
+        if (cardSizeBtns.length > 0) {
+            cardSizeBtns.forEach(btn => {
+                const row = document.createElement("button");
+                row.type = "button";
+                row.className = "modal-size-row" + (btn.classList.contains("is-active") ? " is-active" : "");
+                row.innerHTML = `<span>${btn.textContent.trim()}</span><strong>${btn.dataset.price || ""}</strong>`;
+                row.onclick = () => {
+                    modalSizes.querySelectorAll(".modal-size-row").forEach(el => el.classList.remove("is-active"));
+                    row.classList.add("is-active");
+                    modalPrice.textContent = btn.dataset.price || "";
+                    selectCardSize(btn);
                 };
-            } else {
-                modalImg.style.display = "none";
-                modalPlaceholder.style.display = "flex";
-            }
-
-            modalSizes.innerHTML = "";
-            const cardSizeButtons = card.querySelectorAll(".size-chip");
-            if (cardSizeButtons.length > 0) {
-                cardSizeButtons.forEach((btn, idx) => {
-                    const row = document.createElement("button");
-                    row.type = "button";
-                    row.className = "modal-size-row" + (btn.classList.contains("is-active") ? " is-active" : "");
-                    const label = document.createElement("span");
-                    label.textContent = btn.textContent.trim();
-                    const priceText = btn.getAttribute("data-price") || "";
-                    const price = document.createElement("strong");
-                    price.textContent = priceText;
-                    row.appendChild(label);
-                    row.appendChild(price);
-                    row.addEventListener("click", function () {
-                        modalSizes.querySelectorAll(".modal-size-row").forEach(el => el.classList.remove("is-active"));
-                        row.classList.add("is-active");
-                        modalPrice.textContent = priceText;
-                        selectCardSize(btn);
-                    });
-                    modalSizes.appendChild(row);
-                    if (idx === 0 && !modalPrice.textContent) {
-                        modalPrice.textContent = priceText;
-                    }
-                });
-                const activePriceEl = card.querySelector(".product-card__price");
-                if (activePriceEl && activePriceEl.textContent.trim()) {
-                    modalPrice.textContent = activePriceEl.textContent.trim();
-                }
-            } else {
-                const emptySize = document.createElement("div");
-                emptySize.className = "modal-size-empty";
-                emptySize.textContent = "Chưa cấu hình kích cỡ riêng — vui lòng liên hệ quầy.";
-                modalSizes.appendChild(emptySize);
-                const cardPrice = card.querySelector(".product-card__price");
-                modalPrice.textContent = cardPrice ? cardPrice.textContent.trim() : "Liên hệ";
-            }
-
-            modal.classList.add("is-open");
-            modal.setAttribute("aria-hidden", "false");
-            document.body.style.overflow = "hidden";
-        }
-
-        function closeProductModal() {
-            const modal = document.getElementById("productModal");
-            modal.classList.remove("is-open");
-            modal.setAttribute("aria-hidden", "true");
-            document.body.style.overflow = "";
-        }
-
-        document.getElementById("productModal").addEventListener("click", function (event) {
-            if (event.target === this) closeProductModal();
-        });
-
-        document.addEventListener("keydown", function (event) {
-            if (event.key === "Escape") closeProductModal();
-        });
-
-        // ===== 2. AVATAR DROPDOWN =====
-        function toggleAvatarMenu() {
-            const menu = document.getElementById("avatarDropdown");
-            if (menu) menu.classList.toggle("is-open");
-        }
-
-        document.addEventListener("click", function (e) {
-            const avatarWrap = document.getElementById("navAvatarWrap");
-            const avatarMenu = document.getElementById("avatarDropdown");
-            if (avatarWrap && avatarMenu && !avatarWrap.contains(e.target)) {
-                avatarMenu.classList.remove("is-open");
-            }
-            const searchWrap = document.getElementById("navSearchWrap");
-            const historyDrop = document.getElementById("searchHistoryDropdown");
-            if (searchWrap && historyDrop && !searchWrap.contains(e.target)) {
-                historyDrop.classList.remove("is-open");
-            }
-        });
-
-        // ===== 3. LỊCH SỬ TÌM KIẾM (Đã đăng nhập -> DB | Khách -> sessionStorage) =====
-        function getGuestHistory() {
-            try { return JSON.parse(sessionStorage.getItem(GUEST_HISTORY_KEY)) || []; }
-            catch (e) { return []; }
-        }
-
-        function saveGuestHistory(keyword) {
-            const clean = keyword.trim();
-            if (!clean) return;
-            let list = getGuestHistory().filter(item => item.toLowerCase() !== clean.toLowerCase());
-            list.unshift(clean);
-            list = list.slice(0, 8);
-            sessionStorage.setItem(GUEST_HISTORY_KEY, JSON.stringify(list));
-        }
-
-        function renderGuestHistory() {
-            if (IS_LOGGED_IN) return; // Khách đã đăng nhập dùng lịch sử từ DB
-            const listEl = document.getElementById("searchHistoryList");
-            if (!listEl) return;
-            const items = getGuestHistory();
-            listEl.innerHTML = "";
-            if (items.length === 0) {
-                listEl.innerHTML = '<li class="search-history-empty">Chưa có lịch sử tìm kiếm</li>';
-                return;
-            }
-            items.forEach(kw => {
-                const li = document.createElement("li");
-                li.className = "search-history-item";
-                li.setAttribute("data-keyword", kw);
-
-                const span = document.createElement("span");
-                span.className = "history-text";
-                span.textContent = "🕒 " + kw;
-                span.onclick = function () { applyHistoryKeyword(span); };
-
-                const delBtn = document.createElement("button");
-                delBtn.type = "button";
-                delBtn.className = "history-del-btn";
-                delBtn.textContent = "×";
-                delBtn.onclick = function (ev) { removeHistoryItem(ev, delBtn); };
-
-                li.appendChild(span);
-                li.appendChild(delBtn);
-                listEl.appendChild(li);
+                modalSizes.appendChild(row);
             });
+            modalPrice.textContent = card.querySelector(".product-card__price")?.textContent.trim() || "";
+        } else {
+            modalSizes.innerHTML = '<div class="modal-size-empty">Chưa cấu hình kích cỡ riêng — vui lòng liên hệ quầy.</div>';
+            modalPrice.textContent = card.querySelector(".product-card__price")?.textContent.trim() || "Liên hệ";
         }
 
-        function applyHistoryKeyword(spanEl) {
-            const li = spanEl.closest(".search-history-item");
-            const kw = li ? li.getAttribute("data-keyword") : "";
-            const input = document.getElementById("navSearchInput");
-            const form = document.getElementById("navSearchForm");
-            if (input && form) {
-                input.value = kw;
-                form.submit();
-            }
+        // Hiện modal và khóa cuộn trang nền
+        $("productModal").classList.add("is-open");
+        $("productModal").setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+    }
+
+    // Đóng popup chi tiết
+    function closeProductModal() {
+        $("productModal").classList.remove("is-open");
+        $("productModal").setAttribute("aria-hidden", "true");
+        document.body.style.overflow = "";
+    }
+
+    $("productModal").addEventListener("click", e => { if (e.target === $("productModal")) closeProductModal(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeProductModal(); });
+
+    // ===== 2. AVATAR DROPDOWN & ĐÓNG MENU KHI CLICK RA NGOÀI =====
+    function toggleAvatarMenu() {
+        $("avatarDropdown")?.classList.toggle("is-open");
+    }
+
+    document.addEventListener("click", e => {
+        if ($("navAvatarWrap") && !$("navAvatarWrap").contains(e.target)) $("avatarDropdown")?.classList.remove("is-open");
+        if ($("navSearchWrap") && !$("navSearchWrap").contains(e.target)) $("searchHistoryDropdown")?.classList.remove("is-open");
+    });
+
+    // ===== 3. LỊCH SỬ TÌM KIẾM (User đã đăng nhập -> DB | Khách -> sessionStorage) =====
+    const getGuestHistory = () => {
+        try { return JSON.parse(sessionStorage.getItem(GUEST_HISTORY_KEY)) || []; } catch { return []; }
+    };
+
+    function saveGuestHistory(keyword) {
+        const clean = keyword.trim();
+        if (!clean) return;
+        const list = [clean, ...getGuestHistory().filter(i => i.toLowerCase() !== clean.toLowerCase())].slice(0, 8);
+        sessionStorage.setItem(GUEST_HISTORY_KEY, JSON.stringify(list));
+    }
+
+    function renderGuestHistory() {
+        if (IS_LOGGED_IN || !$("searchHistoryList")) return;
+        const items = getGuestHistory();
+        $("searchHistoryList").innerHTML = items.length === 0
+            ? '<li class="search-history-empty">Chưa có lịch sử tìm kiếm</li>'
+            : items.map(kw => `
+                <li class="search-history-item" data-keyword="${kw.replace(/"/g, '&quot;')}">
+                    <span class="history-text" onclick="applyHistoryKeyword(this)">🕒 ${kw}</span>
+                    <button type="button" class="history-del-btn" onclick="removeHistoryItem(event, this)">&times;</button>
+                </li>`).join("");
+    }
+
+    // Chọn 1 từ khóa trong lịch sử để tìm ngay
+    function applyHistoryKeyword(spanEl) {
+        const kw = spanEl.closest(".search-history-item")?.dataset.keyword || "";
+        if ($("navSearchInput") && $("navSearchForm")) {
+            $("navSearchInput").value = kw;
+            $("navSearchForm").submit();
         }
+    }
 
-        function removeHistoryItem(event, btnEl) {
-            event.stopPropagation();
-            const li = btnEl.closest(".search-history-item");
-            const kw = li ? li.getAttribute("data-keyword") : "";
-            if (!kw) return;
-
-            if (IS_LOGGED_IN) {
-                fetch(CONTEXT_PATH + "/home?action=deleteHistory&keyword=" + encodeURIComponent(kw))
-                    .then(() => li.remove());
-            } else {
-                const updated = getGuestHistory().filter(item => item.toLowerCase() !== kw.toLowerCase());
-                sessionStorage.setItem(GUEST_HISTORY_KEY, JSON.stringify(updated));
-                renderGuestHistory();
-            }
+    // Xóa 1 từ khóa khỏi lịch sử (gọi HomeServlet nếu đã đăng nhập, hoặc xóa sessionStorage nếu là khách)
+    function removeHistoryItem(event, btnEl) {
+        event.stopPropagation();
+        const li = btnEl.closest(".search-history-item");
+        const kw = li?.dataset.keyword;
+        if (!kw) return;
+        if (IS_LOGGED_IN) {
+            fetch(`${CONTEXT_PATH}/home?action=deleteHistory&keyword=${encodeURIComponent(kw)}`).then(() => li.remove());
+        } else {
+            sessionStorage.setItem(GUEST_HISTORY_KEY, JSON.stringify(getGuestHistory().filter(i => i.toLowerCase() !== kw.toLowerCase())));
+            renderGuestHistory();
         }
+    }
 
-        const navSearchInput = document.getElementById("navSearchInput");
-        const navSearchForm = document.getElementById("navSearchForm");
-        const searchHistoryDropdown = document.getElementById("searchHistoryDropdown");
-        const clearHistoryBtn = document.getElementById("clearHistoryBtn");
-
-        if (navSearchInput && searchHistoryDropdown) {
-            navSearchInput.addEventListener("focus", function () {
-                renderGuestHistory();
-                searchHistoryDropdown.classList.add("is-open");
+    // Gắn sự kiện cho ô tìm kiếm & nút xóa tất cả lịch sử
+    $("navSearchInput")?.addEventListener("focus", () => { renderGuestHistory(); $("searchHistoryDropdown")?.classList.add("is-open"); });
+    $("navSearchForm")?.addEventListener("submit", () => { if (!IS_LOGGED_IN) saveGuestHistory($("navSearchInput").value); });
+    $("clearHistoryBtn")?.addEventListener("click", () => {
+        if (IS_LOGGED_IN) {
+            fetch(`${CONTEXT_PATH}/home?action=clearHistory`).then(() => {
+                $("searchHistoryList").innerHTML = '<li class="search-history-empty">Chưa có lịch sử tìm kiếm</li>';
             });
+        } else {
+            sessionStorage.removeItem(GUEST_HISTORY_KEY);
+            renderGuestHistory();
         }
+    });
 
-        if (navSearchForm) {
-            navSearchForm.addEventListener("submit", function () {
-                if (!IS_LOGGED_IN && navSearchInput.value.trim()) {
-                    saveGuestHistory(navSearchInput.value);
-                }
-            });
+    // ===== 4. GIỎ HÀNG (Lưu tạm bằng localStorage trên trình duyệt) =====
+    const getCart = () => {
+        try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; } catch { return []; }
+    };
+
+    function updateCartBadge() {
+        if ($("navCartBadge")) {
+            $("navCartBadge").textContent = getCart().reduce((sum, item) => sum + (item.qty || 1), 0);
         }
+    }
 
-        if (clearHistoryBtn) {
-            clearHistoryBtn.addEventListener("click", function () {
-                if (IS_LOGGED_IN) {
-                    fetch(CONTEXT_PATH + "/home?action=clearHistory").then(() => {
-                        document.getElementById("searchHistoryList").innerHTML =
-                            '<li class="search-history-empty">Chưa có lịch sử tìm kiếm</li>';
-                    });
-                } else {
-                    sessionStorage.removeItem(GUEST_HISTORY_KEY);
-                    renderGuestHistory();
-                }
-            });
-        }
+    function addToCartFromCard(triggerEl) {
+        const card = triggerEl.classList.contains("product-card") ? triggerEl : triggerEl.closest(".product-card");
+        if (!card) return;
+        const id = card.dataset.productId;
+        const name = card.dataset.productName;
+        const activeSize = card.querySelector(".size-chip.is-active");
+        const size = activeSize ? activeSize.dataset.size : "Mặc định";
+        const priceText = activeSize ? activeSize.dataset.price : (card.querySelector(".product-card__price")?.textContent.trim() || "0");
 
-        // ===== 4. GIỎ HÀNG =====
-        function getCart() {
-            try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; }
-            catch (e) { return []; }
-        }
+        const cart = getCart();
+        const existing = cart.find(i => i.id === id && i.size === size);
+        existing ? (existing.qty += 1) : cart.push({ id, name, size, priceText, qty: 1 });
 
-        function updateCartBadge() {
-            const badge = document.getElementById("navCartBadge");
-            if (!badge) return;
-            const total = getCart().reduce((sum, item) => sum + (item.qty || 1), 0);
-            badge.textContent = total;
-        }
-
-        function addToCartFromCard(triggerEl) {
-            const card = triggerEl.classList.contains("product-card")
-                ? triggerEl
-                : triggerEl.closest(".product-card");
-            if (!card) return;
-            const id = card.getAttribute("data-product-id");
-            const name = card.getAttribute("data-product-name");
-            const activeSize = card.querySelector(".size-chip.is-active");
-            const size = activeSize ? activeSize.getAttribute("data-size") : "Mặc định";
-            const priceText = activeSize
-                ? activeSize.getAttribute("data-price")
-                : (card.querySelector(".product-card__price")?.textContent.trim() || "0");
-
-            const cart = getCart();
-            const existing = cart.find(i => i.id === id && i.size === size);
-            if (existing) {
-                existing.qty += 1;
-            } else {
-                cart.push({ id, name, size, priceText, qty: 1 });
-            }
-            localStorage.setItem(CART_KEY, JSON.stringify(cart));
-            updateCartBadge();
-            alert("Đã thêm \"" + name + "\" (Size " + size + ") vào giỏ hàng!");
-        }
-
-        function addToCartFromModal() {
-            if (currentModalCard) {
-                addToCartFromCard(currentModalCard);
-                closeProductModal();
-            }
-        }
-
+        localStorage.setItem(CART_KEY, JSON.stringify(cart));
         updateCartBadge();
-    </script>
+        alert(`Đã thêm "${name}" (Size ${size}) vào giỏ hàng!`);
+    }
+
+    function addToCartFromModal() {
+        if (currentModalCard) { addToCartFromCard(currentModalCard); closeProductModal(); }
+    }
+
+    // Khởi chạy cập nhật số lượng giỏ hàng khi vừa tải trang
+    updateCartBadge();
+</script>
 </body>
 
 </html>

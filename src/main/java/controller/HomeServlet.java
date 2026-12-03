@@ -34,68 +34,89 @@ public class HomeServlet extends HttpServlet {
     private final ProductSizeDAO productSizeDAO = new ProductSizeDAO();
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        int selectedCategoryId = ParamUtil.getInt(req, "categoryId", 0);
-        String keyword = ParamUtil.getString(req, "keyword", "");
+protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+    // [BƯỚC 1] Nhận tham số từ URL (?categoryId=...&keyword=...) và tài khoản đang đăng nhập
+    int selectedCategoryId = ParamUtil.getInt(req, "categoryId", 0);
+    String keyword = ParamUtil.getString(req, "keyword", "");
+    User currentUser = AuthUtil.getUser(req);
 
-        List<Category> categories = new ArrayList<>();
-        List<String> searchHistory = new ArrayList<>();
-        List<Product> products = new ArrayList<>();
-        Map<Integer, String> categoryMap = new HashMap<>();
-        Map<Integer, List<ProductSize>> productSizesMap = new HashMap<>();
-        Map<Integer, BigDecimal> minPriceMap = new HashMap<>();
-
-        try {
-            categories = categoryDAO.findAllActive();
-                User currentUser = AuthUtil.getUser(req);
-        String action = ParamUtil.getString(req, "action", "");
-        if (currentUser != null && "deleteHistory".equalsIgnoreCase(action)) {
-            productSearchDAO.deleteSearchHistoryItem(currentUser.getId(), ParamUtil.getString(req, "keyword", ""));
-            resp.setStatus(HttpServletResponse.SC_OK);
-            return;
-        }
-        if (currentUser != null && "clearHistory".equalsIgnoreCase(action)) {
-            productSearchDAO.clearSearchHistory(currentUser.getId());
-            resp.setStatus(HttpServletResponse.SC_OK);
-            return;
-        }
-            for (Category category : categories) {
-                categoryMap.put(category.getId(), category.getName());
-            }
-        products = productSearchDAO.searchAndFilter(keyword, selectedCategoryId);
-        if (currentUser != null) {
-            if (!keyword.isEmpty()) {
-                productSearchDAO.saveSearchHistory(currentUser.getId(), keyword);
-            }
-            searchHistory = productSearchDAO.getSearchHistoryByUser(currentUser.getId(), 8);
-        }
-
-            loadProductSizes(productSizesMap, minPriceMap);
-        } catch (RuntimeException e) {
-            e.printStackTrace();
-            req.setAttribute("error", "Không thể tải danh sách sản phẩm từ cơ sở dữ liệu: " + e.getMessage());
-        }
-
-        req.setAttribute("categories", categories);
-        req.setAttribute("searchHistory", searchHistory);
-        req.setAttribute("products", products);
-        req.setAttribute("categoryMap", categoryMap);
-        req.setAttribute("productSizesMap", productSizesMap);
-        req.setAttribute("minPriceMap", minPriceMap);
-        req.setAttribute("selectedCategoryId", selectedCategoryId);
-        req.setAttribute("keyword", keyword);
-        req.setAttribute("totalProducts", products.size());
-
-        String format = ParamUtil.getString(req, "format", "");
-        if ("json".equalsIgnoreCase(format)) {
-            writeJsonResponse(resp, categories, products, productSizesMap, (String) req.getAttribute("error"));
-            return;
-        }
-        
-        req.getRequestDispatcher("/views/home.jsp").forward(req, resp);
-
+    // [BƯỚC 2] Nếu là yêu cầu AJAX xóa lịch sử tìm kiếm -> xử lý xong thì dừng luôn
+    if (handleHistoryAction(req, resp, currentUser)) {
+        return;
     }
 
+    // [BƯỚC 3] Khởi tạo và lấy toàn bộ dữ liệu trang chủ từ Database qua DAO
+    List<Category> categories = new ArrayList<>();
+    List<Product> products = new ArrayList<>();
+    List<String> searchHistory = new ArrayList<>();
+    Map<Integer, String> categoryMap = new HashMap<>();
+    Map<Integer, List<ProductSize>> productSizesMap = new HashMap<>();
+    Map<Integer, BigDecimal> minPriceMap = new HashMap<>();
+
+    try {
+        // Lấy danh sách danh mục đang hoạt động + tạo Map (id -> tên) để JSP tra nhanh
+        categories = categoryDAO.findAllActive();
+        for (Category c : categories) {
+            categoryMap.put(c.getId(), c.getName());
+        }
+
+        // Lấy danh sách sản phẩm theo từ khóa & danh mục
+        products = productSearchDAO.searchAndFilter(keyword, selectedCategoryId);
+
+        // Lưu từ khóa mới (nếu có) và lấy 8 lịch sử tìm kiếm gần nhất của user
+        searchHistory = loadSearchHistory(currentUser, keyword);
+
+        // Lấy danh sách Size (S/M/L) và giá thấp nhất cho từng sản phẩm
+        loadProductSizes(productSizesMap, minPriceMap);
+    } catch (RuntimeException e) {
+        e.printStackTrace();
+        req.setAttribute("error", "Không thể tải danh sách sản phẩm từ cơ sở dữ liệu: " + e.getMessage());
+    }
+
+    // [BƯỚC 4] Đóng gói dữ liệu vào request và đẩy sang giao diện home.jsp
+    req.setAttribute("categories", categories);
+    req.setAttribute("searchHistory", searchHistory);
+    req.setAttribute("products", products);
+    req.setAttribute("categoryMap", categoryMap);
+    req.setAttribute("productSizesMap", productSizesMap);
+    req.setAttribute("minPriceMap", minPriceMap);
+    req.setAttribute("selectedCategoryId", selectedCategoryId);
+    req.setAttribute("keyword", keyword);
+    req.setAttribute("totalProducts", products.size());
+
+    // Nếu gọi kèm ?format=json thì trả JSON, ngược lại hiển thị trang home.jsp
+    if ("json".equalsIgnoreCase(ParamUtil.getString(req, "format", ""))) {
+        writeJsonResponse(resp, categories, products, productSizesMap, (String) req.getAttribute("error"));
+        return;
+    }
+    req.getRequestDispatcher("/views/home.jsp").forward(req, resp);
+}
+
+// Hàm phụ: Xử lý xóa 1 từ khóa hoặc xóa toàn bộ lịch sử tìm kiếm (gọi từ fetch JS)
+private boolean handleHistoryAction(HttpServletRequest req, HttpServletResponse resp, User currentUser) {
+    if (currentUser == null) return false;
+    String action = ParamUtil.getString(req, "action", "");
+    if ("deleteHistory".equalsIgnoreCase(action)) {
+        productSearchDAO.deleteSearchHistoryItem(currentUser.getId(), ParamUtil.getString(req, "keyword", ""));
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return true;
+    }
+    if ("clearHistory".equalsIgnoreCase(action)) {
+        productSearchDAO.clearSearchHistory(currentUser.getId());
+        resp.setStatus(HttpServletResponse.SC_OK);
+        return true;
+    }
+    return false;
+}
+
+// Hàm phụ: Lưu từ khóa vừa tìm và lấy danh sách lịch sử gần nhất của user đã đăng nhập
+private List<String> loadSearchHistory(User currentUser, String keyword) {
+    if (currentUser == null) return new ArrayList<>();
+    if (!keyword.isEmpty()) {
+        productSearchDAO.saveSearchHistory(currentUser.getId(), keyword);
+    }
+    return productSearchDAO.getSearchHistoryByUser(currentUser.getId(), 8);
+}
 
     private void loadProductSizes(Map<Integer, List<ProductSize>> sizesMap, Map<Integer, BigDecimal> minPriceMap) {
         try {

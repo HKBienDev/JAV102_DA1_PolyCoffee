@@ -64,6 +64,18 @@
                     <span>Quản lý sản phẩm</span>
                 </a>
 
+                <a href="${pageContext.request.contextPath}/admin/category-manage"
+                    class="nav-link ${currentTab == 'categories' ? 'active' : ''}" ${currentTab=='categories'
+                    ? 'aria-current="page"' : '' }>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 6h16" />
+                        <path d="M4 12h16" />
+                        <path d="M4 18h10" />
+                    </svg>
+                    <span>Quản lý danh mục</span>
+                </a>
+
                 <a href="${pageContext.request.contextPath}/admin/user-manage"
                     class="nav-link ${currentTab == 'users' ? 'active' : ''}" ${currentTab=='users'
                     ? 'aria-current="page"' : '' }>

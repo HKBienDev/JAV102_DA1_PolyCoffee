@@ -258,6 +258,29 @@
                                                 </svg>
                                             </a>
 
+                                            <a href="${pageContext.request.contextPath}/admin/category-manage"
+                                                class="quick-card">
+                                                <div class="quick-icon" aria-hidden="true">
+                                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                                        stroke-linejoin="round">
+                                                        <path d="M4 6h16" />
+                                                        <path d="M4 12h16" />
+                                                        <path d="M4 18h10" />
+                                                    </svg>
+                                                </div>
+                                                <div class="quick-info">
+                                                    <h3>Quản lý danh mục</h3>
+                                                    <p>Thêm, sửa, ẩn/hiện ${not empty totalCategories ?
+                                                        totalCategories : 0} danh mục sản phẩm</p>
+                                                </div>
+                                                <svg class="quick-arrow" width="18" height="18" viewBox="0 0 24 24"
+                                                    fill="none" stroke="currentColor" stroke-width="2"
+                                                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                    <polyline points="9 18 15 12 9 6" />
+                                                </svg>
+                                            </a>
+
                                             <a href="${pageContext.request.contextPath}/admin/user-manage"
                                                 class="quick-card">
                                                 <div class="quick-icon" aria-hidden="true">

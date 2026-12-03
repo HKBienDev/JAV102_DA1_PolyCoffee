@@ -265,4 +265,20 @@ public class UserDAO implements CrudDAO<User, Integer> {
             e.printStackTrace();
         }
     }
+
+    public boolean existsByPhone(String phone) {
+        if (phone == null || phone.isBlank()) {
+            return false;
+        }
+        String sql = "SELECT 1 FROM users WHERE TRIM(phone) = TRIM(?) LIMIT 1";
+        ResultSet rs = null;
+        try {
+            rs = JdbcUtil.executeQuery(sql, phone);
+            return rs.next();
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi kiểm tra trùng số điện thoại", e);
+        } finally {
+            closeResultSet(rs);
+        }
+    }
 }

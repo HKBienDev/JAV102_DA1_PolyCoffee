@@ -27,9 +27,23 @@ PolyCoffee/
 ├── README.md                                 # Tài liệu hướng dẫn cấu hình, DB & quy tắc làm việc nhóm
 └── src/main/
     ├── java/
-    │   ├── controller/                       # Các Servlet xử lý request & điều hướng JSP (thành viên phát triển)
+    │   ├── controller/                       # Các Servlet xử lý request & điều hướng JSP
+    │   │   ├── AdminDashboardServlet.java    # Trang tổng quan quản trị
+    │   │   ├── HomeServlet.java              # Trang chủ & hiển thị thực đơn
+    │   │   ├── LoginServlet.java             # Xử lý đăng nhập
+    │   │   ├── LogoutServlet.java            # Xử lý đăng xuất
+    │   │   ├── ProductManageServlet.java     # Quản lý sản phẩm (CRUD)
+    │   │   └── UserManageServlet.java        # Quản lý người dùng (CRUD)
     │   ├── DAO/
-    │   │   └── CrudDAO.java                  # Interface CRUD gốc (create, update, delete, count, findAll, findById, findBySql)
+    │   │   ├── CrudDAO.java                  # Interface CRUD gốc (create, update, delete, count, findAll, findById, findBySql)
+    │   │   ├── CategoryDAO.java              # Truy vấn danh mục sản phẩm
+    │   │   ├── OrderDAO.java                 # Truy vấn hóa đơn
+    │   │   ├── OrderItemDAO.java             # Truy vấn chi tiết món trong đơn
+    │   │   ├── ProductDAO.java               # Truy vấn sản phẩm
+    │   │   ├── ProductSearchDAO.java         # Tìm kiếm & lọc sản phẩm
+    │   │   ├── ProductSizeDAO.java           # Truy vấn kích cỡ & giá sản phẩm
+    │   │   ├── RoleDAO.java                  # Truy vấn vai trò phân quyền
+    │   │   └── UserDAO.java                  # Truy vấn tài khoản người dùng
     │   ├── entity/                           # 17 lớp Entity ánh xạ 1-1 với 17 bảng trên Supabase (dùng Lombok)
     │   │   ├── Role.java                     # Bảng roles — Vai trò phân quyền (ADMIN, STAFF, CUSTOMER)
     │   │   ├── User.java                     # Bảng users — Tài khoản nhân viên & khách hàng, điểm tích lũy
@@ -57,11 +71,39 @@ PolyCoffee/
     │       ├── AuthFilter.java               # Chặn truy cập chưa đăng nhập / sai quyền (/admin/*, /staff/*, /pos/*, /bills/*)
     │       └── Utf8Filter.java               # Thiết lập bảng mã UTF-8 toàn cục cho tiếng Việt
     └── webapp/
+        ├── index.jsp                         # Trang điều hướng mặc định
+        ├── assets/                           # Tài nguyên CSS giao diện
+        │   ├── admin-dashboard.css
+        │   ├── login.css
+        │   ├── product-manage.css
+        │   ├── user-manage.css
+        │   └── css/
+        │       └── home.css
+        ├── views/                            # Giao diện JSP & HTML thử nghiệm
+        │   ├── admin-dashboard.jsp           # Giao diện tổng quan quản trị
+        │   ├── home.jsp                      # Giao diện trang chủ & thực đơn
+        │   ├── login.jsp                     # Giao diện đăng nhập
+        │   ├── product-manage.jsp            # Giao diện quản lý sản phẩm
+        │   ├── user-manage.jsp               # Giao diện quản lý người dùng
+        │   ├── home-test.html                # Bản mẫu HTML trang chủ
+        │   ├── product-test.html             # Bản mẫu HTML sản phẩm
+        │   └── components/                   # Các thành phần JSP tái sử dụng
+        │       ├── admin-sidebar.jsp         # Thanh điều hướng bên trang quản trị
+        │       └── product-card.jsp          # Thẻ hiển thị sản phẩm
         ├── META-INF/
         │   └── MANIFEST.MF
         └── WEB-INF/
             └── web.xml                       # Cấu hình ứng dụng web
 ```
+
+### 2.1. Tiến độ chức năng hiện tại
+* **Đã triển khai:**
+  * **Xác thực & Phân quyền:** Đăng nhập (`LoginServlet`, `login.jsp`), đăng xuất (`LogoutServlet`), lọc truy cập theo quyền (`AuthFilter`, `AuthUtil`).
+  * **Trang chủ & Thực đơn:** Hiển thị danh sách sản phẩm, tìm kiếm/lọc (`HomeServlet`, `ProductSearchDAO`, `home.jsp`, `product-card.jsp`).
+  * **Quản trị (Admin):** Tổng quan (`AdminDashboardServlet`, `admin-dashboard.jsp`), quản lý sản phẩm (`ProductManageServlet`, `product-manage.jsp`), quản lý người dùng (`UserManageServlet`, `user-manage.jsp`).
+  * **Tầng DAO cơ bản:** `CategoryDAO`, `OrderDAO`, `OrderItemDAO`, `ProductDAO`, `ProductSearchDAO`, `ProductSizeDAO`, `RoleDAO`, `UserDAO`.
+* **Chưa triển khai / Đang phát triển:**
+  * Bán hàng tại quầy (POS), quản lý ca làm việc (`Shift`), thẻ rung (`Pager`), topping, kho & công thức (`Ingredient`, `Recipe`, `InventoryTransaction`), khuyến mãi (`Voucher`, `OrderVoucher`), đánh giá (`Review`).
 
 ---
 
@@ -176,3 +218,40 @@ Toàn bộ thành viên cài đặt thống nhất:
 | `FATAL: password authentication failed` | Sai mật khẩu DB trong `JdbcUtil.java` (kiểm tra lại mật khẩu Supabase với nhóm trưởng). |
 | Không kết nối được Supabase / timeout | Kiểm tra kết nối Internet, đảm bảo dùng **Session pooler (cổng `5432`)** và có `?sslmode=require`. Nếu sau 7 ngày không có truy vấn, gói Free Supabase sẽ tự Pause → nhóm trưởng vào Dashboard bấm **Restore**. |
 | Lỗi upload ảnh (`IllegalStateException`) | Servlet xử lý upload phải có `@MultipartConfig` và form JSP phải có `enctype="multipart/form-data"`. |
+| `Port 8080 (hoặc 8005) already in use` khi bật Tomcat | Cổng đang bị tiến trình khác hoặc một instance Tomcat chạy ngầm chiếm dụng. Mở Task Manager (hoặc chạy `netstat -ano \| findstr :8080` trên Windows) để tắt tiến trình đang giữ cổng, hoặc đổi port Tomcat trong `Servers/Tomcat v11.0/server.xml`. |
+| `Server Apache Tomcat v11.0 failed to start` / `Timeout` | Kiểm tra **Console** xem lỗi chi tiết: thường do trùng `@WebServlet` URL mapping giữa 2 Servlet, lỗi cú pháp `web.xml`, hoặc Tomcat khởi động chậm (tăng *Timeouts → Start* trong cấu hình Server lên `120s`). |
+| Truy cập `http://localhost:8080/PolyCoffee/` bị lỗi **404 Not Found** | Project chưa được Add vào Tomcat Server (Eclipse: chuột phải Server → *Add and Remove...* → thêm `PolyCoffee`), hoặc chưa có `index.jsp` / Servlet mapping `/home`. |
+| `UnsupportedClassVersionError` khi khởi động Tomcat | Tomcat đang chạy bằng JRE cũ hơn **JDK 25**. Kiểm tra *Server Runtime Environments → Apache Tomcat v11.0 → JRE* phải chọn đúng **JDK 25**. |
+| `ClassNotFoundException` / `NoClassDefFoundError` cho thư viện Maven trên Tomcat | Trong Eclipse: chuột phải `PolyCoffee` → *Properties → Deployment Assembly* → *Add... → Java Build Path Entries → Maven Dependencies* → **Apply and Close**, sau đó *Clean* lại Tomcat. |
+
+---
+
+## 8. Hướng dẫn chạy website trên máy (Eclipse & Antigravity IDE / VS Code)
+
+### Cách 1: Chạy bằng Eclipse IDE
+1. Đảm bảo đã cài đặt **JDK 25**, **Lombok `1.18.48`** và khai báo **Apache Tomcat v11.0** (dùng JRE JDK 25) như hướng dẫn ở Mục 4.
+2. Chuột phải vào project **`PolyCoffee`** → **Maven → Update Project...** (`Alt + F5`) → **OK**.
+3. Chuột phải vào project **`PolyCoffee`** → **Run As → Run on Server** → chọn **Apache Tomcat v11.0** → **Finish**.
+4. Mở trình duyệt và truy cập: `http://localhost:8080/PolyCoffee/`.
+
+### Cách 2: Chạy bằng Antigravity IDE (hoặc VS Code)
+Bạn có thể chọn một trong hai cách sau:
+
+#### Phương án A: Dùng Terminal + Maven + Tomcat (Ổn định nhất, không phụ thuộc extension)
+1. Mở Terminal trong Antigravity IDE / VS Code tại thư mục `PolyCoffee/` và build file `.war`:
+   ```bash
+   mvn clean package
+   ```
+2. Copy file `target/PolyCoffee-0.0.1-SNAPSHOT.war` vào thư mục `webapps/` của Apache Tomcat 11 và đổi tên thành `PolyCoffee.war`.
+3. Khởi động Tomcat:
+   * **Windows:** Chạy `<THU_MUC_TOMCAT>\bin\startup.bat`
+   * **macOS / Linux:** Chạy `<THU_MUC_TOMCAT>/bin/startup.sh`
+4. Mở trình duyệt truy cập: `http://localhost:8080/PolyCoffee/`.
+5. Khi muốn dừng server, chạy `shutdown.bat` (Windows) hoặc `shutdown.sh` (macOS/Linux) trong thư mục `bin/` của Tomcat.
+
+#### Phương án B: Dùng Extension trong Antigravity IDE / VS Code
+1. Cài đặt **Extension Pack for Java** và **Community Server Connectors** (hoặc extension hỗ trợ Tomcat).
+2. Trong tab **Servers** (của *Community Server Connectors*), chọn **Create New Server** → trỏ tới thư mục cài đặt **Apache Tomcat v11.0** (chọn JRE là **JDK 25**).
+3. Chạy `mvn clean package` để tạo file `.war` trong `target/`.
+4. Chuột phải vào server Tomcat vừa tạo → **Add Deployment** → chọn file `target/PolyCoffee-0.0.1-SNAPSHOT.war` (đặt Context Path là `/PolyCoffee`).
+5. Nhấn **Start Server** và truy cập `http://localhost:8080/PolyCoffee/`.

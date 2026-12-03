@@ -78,10 +78,12 @@
                                 <a href="#menu-section" class="nav-link">Thực đơn</a>
 
                                 <!-- Nút Giỏ hàng -->
-                                <a href="javascript:void(0)" onclick="alert('Chức năng đang phát triển!')"
-                                    class="nav-cart-btn" title="Giỏ hàng">
+                                <a href="${pageContext.request.contextPath}/cart" class="nav-cart-btn" title="Giỏ hàng">
                                     🛒 <span>Giỏ hàng</span>
-                                    <span class="cart-badge" id="navCartBadge">0</span>
+                                    <span class="cart-badge" id="navCartBadge">
+                                        ${not empty sessionScope.customerCart ? sessionScope.customerCart.totalQuantity
+                                        : 0}
+                                    </span>
                                 </a>
 
                                 <!-- Chưa đăng nhập: hiện Đăng nhập & Đăng ký | Đã đăng nhập: hiện Avatar -->

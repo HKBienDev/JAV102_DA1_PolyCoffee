@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Preview Trang Chủ &amp; Thẻ Sản Phẩm — PolyCoffee</title>
+    <link rel="stylesheet" href="../assets/css/home.css">
+</head>
+
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="#top" class="brand">
+                <span class="brand__mark" aria-hidden="true">☕</span>
+                <span class="brand__text">
+                    <strong>PolyCoffee</strong>
+                    <small>Cà phê nguyên bản mỗi ngày</small>
+                </span>
+            </a>
+
+            <nav class="nav-links" aria-label="Điều hướng chính">
+                <a href="#top" class="nav-link is-active">Trang chủ</a>
+                <a href="#menu-section" class="nav-link">Thực đơn</a>
+                <a href="product-test.html" class="nav-link">Test Quản lý sản phẩm</a>
+                <a href="#menu-section" class="btn btn-accent btn-sm">Xem thực đơn</a>
+            </nav>
+        </div>
+    </header>
+
+    <section id="top" class="hero">
+        <div class="container hero-inner">
+            <div class="hero-content">
+                <span class="hero-badge">PolyCoffee Signature Menu (Preview)</span>
+                <h1>Thưởng thức hương vị cà phê đậm đà &amp; thức uống tươi mát</h1>
+                <p>
+                    Bản xem trước giao diện trang chủ và thẻ sản phẩm PolyCoffee. Bạn có thể lọc theo danh mục,
+                    tìm kiếm theo tên/mô tả, chuyển đổi size S / M / L trên từng thẻ và mở modal chi tiết.
+                </p>
+                <div class="hero-actions">
+                    <a href="#menu-section" class="btn btn-accent">Khám phá thực đơn</a>
+                    <a href="#menu-section" id="heroCountLink" class="btn btn-ghost">Xem 8 món hiện có</a>
+                </div>
+            </div>
+
+            <div class="hero-highlight">
+                <div class="highlight-card">
+                    <div class="highlight-stat">
+                        <strong>100%</strong>
+                        <span>Hạt cà phê rang mới mỗi tuần</span>
+                    </div>
+                    <div class="highlight-stat">
+                        <strong>3 Size</strong>
+                        <span>Linh hoạt lựa chọn S / M / L</span>
+                    </div>
+                    <div class="highlight-stat">
+                        <strong>Tươi mới</strong>
+                        <span>Pha chế trực tiếp khi đặt món</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <main id="menu-section" class="menu-section">
+        <div class="container">
+            <div class="section-header">
+                <div>
+                    <h2>Thực đơn nổi bật</h2>
+                    <p class="section-subtitle">Chọn danh mục hoặc tìm kiếm để xem nhanh các sản phẩm đang phục vụ</p>
+                </div>
+
+                <form id="searchForm" class="search-bar">
+                    <input type="text"
+                           id="searchInput"
+                           placeholder="Tìm tên đồ uống, mô tả..."
+                           aria-label="Tìm kiếm sản phẩm">
+                    <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+                    <button type="button" id="resetFilterBtn" class="btn btn-secondary" style="display: none;">Xóa lọc</button>
+                </form>
+            </div>
+
+            <div id="categoryBar" class="category-bar" role="tablist" aria-label="Lọc theo danh mục"></div>
+
+            <div id="resultMeta" class="result-meta"></div>
+
+            <div id="productGrid" class="product-grid"></div>
+
+            <div id="emptyState" class="empty-state" style="display: none;">
+                <div class="empty-state__icon" aria-hidden="true">☕</div>
+                <h3>Không tìm thấy sản phẩm phù hợp</h3>
+                <p>Vui lòng thử từ khóa khác hoặc quay lại xem toàn bộ thực đơn của PolyCoffee.</p>
+                <button type="button" id="emptyResetBtn" class="btn btn-primary">Xem tất cả sản phẩm</button>
+            </div>
+        </div>
+    </main>
+
+    <div id="productModal" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-dialog">
+            <button type="button" class="modal-close" onclick="closeProductModal()" aria-label="Đóng">&times;</button>
+            <div class="modal-body">
+                <div class="modal-media">
+                    <img id="modalImage" src="" alt="" style="display: none;">
+                    <div id="modalPlaceholder" class="product-card__placeholder">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 7h12v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V7Zm12 2h2.5a2.5 2.5 0 0 1 0 5H16V9ZM3 21h14"
+                                  fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span>PolyCoffee</span>
+                    </div>
+                </div>
+                <div class="modal-info">
+                    <div class="modal-badges">
+                        <span id="modalCategory" class="modal-category"></span>
+                        <span id="modalStatus" class="modal-status"></span>
+                    </div>
+                    <h3 id="modalTitle"></h3>
+                    <p id="modalDesc" class="modal-desc"></p>
+                    <div class="modal-sizes-wrap">
+                        <h4>Bảng giá theo kích cỡ</h4>
+                        <div id="modalSizes" class="modal-sizes"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <span id="modalSelectedPrice" class="modal-price"></span>
+                        <button type="button" class="btn btn-primary" onclick="closeProductModal()">Đóng</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <div>
+                <strong>PolyCoffee</strong>
+                <p>Hệ thống quản lý &amp; giới thiệu thực đơn quán cà phê JAV102.</p>
+            </div>
+            <div class="footer-links">
+                <a href="#top">Trang chủ</a>
+                <a href="#menu-section">Thực đơn</a>
+                <a href="product-test.html">Test Quản lý sản phẩm</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        let categories = [];
+        let products = [];
+        let categoryMap = {};
+        let selectedCategoryId = 0;
+        let keyword = "";
+        let searchTimer = null;
+
+        const contextPath = window.location.pathname.includes("/views/")
+            ? window.location.pathname.split("/views/")[0]
+            : "";
+
+        function resolveImageUrl(imageUrl) {
+            if (!imageUrl) return "";
+            if (imageUrl.startsWith("http://") || imageUrl.startsWith("https://")) {
+                return imageUrl;
+            }
+            if (imageUrl.startsWith("/")) {
+                return contextPath + imageUrl;
+            }
+            return contextPath + "/" + imageUrl;
+        }
+
+        function formatPrice(value) {
+            return Number(value).toLocaleString("vi-VN") + " ₫";
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? "")
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#39;");
+        }
+
+        async function loadMenuFromBackend() {
+            const meta = document.getElementById("resultMeta");
+            meta.innerHTML = "<span>Đang tải dữ liệu thực đơn từ hệ thống...</span>";
+
+            const params = new URLSearchParams({ format: "json" });
+            if (selectedCategoryId > 0) {
+                params.set("categoryId", String(selectedCategoryId));
+            }
+            if (keyword.trim()) {
+                params.set("keyword", keyword.trim());
+            }
+
+            try {
+                const response = await fetch(`${contextPath}/home?${params.toString()}`, {
+                    headers: { "Accept": "application/json" }
+                });
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                const data = await response.json();
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                categories = Array.isArray(data.categories) ? data.categories : [];
+                products = Array.isArray(data.products) ? data.products : [];
+                categoryMap = Object.fromEntries(categories.map(c => [c.id, c.name]));
+
+                renderCategories();
+                renderProducts();
+            } catch (err) {
+                document.getElementById("productGrid").innerHTML = "";
+                document.getElementById("productGrid").style.display = "none";
+                document.getElementById("emptyState").style.display = "block";
+                meta.innerHTML = `<span style="color:#b71c1c;">Không thể tải dữ liệu từ backend (${escapeHtml(err.message)}). Hãy đảm bảo đang chạy qua Tomcat.</span>`;
+            }
+        }
+
+        function renderCategories() {
+            const bar = document.getElementById("categoryBar");
+            const allBtn = `<button type="button" class="category-pill ${selectedCategoryId === 0 ? "is-active" : ""}" onclick="selectCategory(0)">Tất cả</button>`;
+            const catBtns = categories.map(cat => `
+                <button type="button"
+                        class="category-pill ${selectedCategoryId === cat.id ? "is-active" : ""}"
+                        onclick="selectCategory(${cat.id})">
+                    ${escapeHtml(cat.name)}
+                </button>
+            `).join("");
+            bar.innerHTML = allBtn + catBtns;
+        }
+                function buildProductCardHtml(p) {
+            const catName = categoryMap[p.categoryId] || "Thực đơn";
+            const hasSizes = p.sizes && p.sizes.length > 0;
+            const defaultPrice = hasSizes ? formatPrice(p.sizes[0].price) : "Liên hệ";
+            const imgSrc = resolveImageUrl(p.imageUrl);
+
+            const sizeButtonsHtml = hasSizes ? `
+                <div class="product-card__sizes" role="group" aria-label="Chọn kích cỡ">
+                    ${p.sizes.map((sz, idx) => `
+                        <button type="button"
+                                class="size-chip ${idx === 0 ? "is-active" : ""}"
+                                data-size="${escapeHtml(sz.size)}"
+                                data-price="${escapeHtml(formatPrice(sz.price))}"
+                                onclick="selectCardSize(this)">
+                            Size ${escapeHtml(sz.size)}
+                        </button>
+                    `).join("")}
+                </div>
+            ` : "";
+
+            const mediaHtml = imgSrc ? `
+                <img src="${escapeHtml(imgSrc)}"
+                     alt="${escapeHtml(p.name)}"
+                     class="product-card__img"
+                     loading="lazy"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <div class="product-card__placeholder" style="display: none;">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 7h12v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V7Zm12 2h2.5a2.5 2.5 0 0 1 0 5H16V9ZM3 21h14"
+                              fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>PolyCoffee</span>
+                </div>
+            ` : `
+                <div class="product-card__placeholder">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 7h12v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V7Zm12 2h2.5a2.5 2.5 0 0 1 0 5H16V9ZM3 21h14"
+                              fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>PolyCoffee</span>
+                </div>
+            `;
+
+            return `
+                <article class="product-card ${p.available ? "" : "is-unavailable-card"}"
+                         data-product-id="${p.id}"
+                         data-product-name="${escapeHtml(p.name)}"
+                         data-product-category="${escapeHtml(catName)}"
+                         data-product-desc="${escapeHtml(p.description || "Hương vị đặc trưng được pha chế tươi mới mỗi ngày tại PolyCoffee.")}"
+                         data-product-image="${escapeHtml(imgSrc)}"
+                         data-product-available="${p.available}">
+                    <div class="product-card__media">
+                        ${mediaHtml}
+                        <span class="product-card__category">${escapeHtml(catName)}</span>
+                        <span class="product-card__status ${p.available ? "is-available" : "is-unavailable"}">
+                            ${p.available ? "Còn món" : "Hết món"}
+                        </span>
+                    </div>
+                    <div class="product-card__body">
+                        <h3 class="product-card__title">${escapeHtml(p.name)}</h3>
+                        <p class="product-card__desc">${escapeHtml(p.description || "Hương vị đặc trưng được pha chế tươi mới mỗi ngày tại PolyCoffee.")}</p>
+                        ${sizeButtonsHtml}
+                    </div>
+                    <div class="product-card__footer">
+                        <div class="product-card__price-wrap">
+                            <span class="product-card__price-label">Giá bán</span>
+                            <span class="product-card__price">${escapeHtml(defaultPrice)}</span>
+                        </div>
+                        <button type="button" class="product-card__action" onclick="openProductModal(this)">
+                            Xem chi tiết
+                        </button>
+                    </div>
+                </article>
+            `;
+        }
+
+        function renderProducts() {
+            const kw = keyword.trim();
+            document.getElementById("heroCountLink").textContent = `Xem ${products.length} món hiện có`;
+
+            const resetBtn = document.getElementById("resetFilterBtn");
+            resetBtn.style.display = (selectedCategoryId > 0 || kw) ? "inline-flex" : "none";
+
+            const meta = document.getElementById("resultMeta");
+            let metaText = `Hiển thị <strong>${products.length}</strong> sản phẩm`;
+            if (selectedCategoryId > 0 && categoryMap[selectedCategoryId]) {
+                metaText += ` trong danh mục <strong>${escapeHtml(categoryMap[selectedCategoryId])}</strong>`;
+            }
+            if (kw) {
+                metaText += ` cho từ khóa "<strong>${escapeHtml(kw)}</strong>"`;
+            }
+            meta.innerHTML = `<span>${metaText}</span>`;
+
+            const grid = document.getElementById("productGrid");
+            const emptyState = document.getElementById("emptyState");
+
+            if (products.length === 0) {
+                grid.innerHTML = "";
+                grid.style.display = "none";
+                emptyState.style.display = "block";
+            } else {
+                grid.style.display = "grid";
+                emptyState.style.display = "none";
+                grid.innerHTML = products.map(buildProductCardHtml).join("");
+            }
+        }
+
+        function selectCategory(categoryId) {
+            selectedCategoryId = categoryId;
+            loadMenuFromBackend();
+        }
+
+        function resetFilters() {
+            selectedCategoryId = 0;
+            keyword = "";
+            document.getElementById("searchInput").value = "";
+            loadMenuFromBackend();
+        }
+        function selectCardSize(buttonEl) {
+            const card = buttonEl.closest(".product-card");
+            if (!card) return;
+
+            card.querySelectorAll(".size-chip").forEach(btn => btn.classList.remove("is-active"));
+            buttonEl.classList.add("is-active");
+
+            const priceEl = card.querySelector(".product-card__price");
+            const newPrice = buttonEl.getAttribute("data-price");
+            if (priceEl && newPrice) {
+                priceEl.textContent = newPrice;
+            }
+        }
+
+        function openProductModal(triggerEl) {
+            const card = triggerEl.closest(".product-card");
+            if (!card) return;
+
+            const modal = document.getElementById("productModal");
+            const modalImg = document.getElementById("modalImage");
+            const modalPlaceholder = document.getElementById("modalPlaceholder");
+            const modalCategory = document.getElementById("modalCategory");
+            const modalStatus = document.getElementById("modalStatus");
+            const modalTitle = document.getElementById("modalTitle");
+            const modalDesc = document.getElementById("modalDesc");
+            const modalSizes = document.getElementById("modalSizes");
+            const modalPrice = document.getElementById("modalSelectedPrice");
+
+            const name = card.getAttribute("data-product-name") || "";
+            const category = card.getAttribute("data-product-category") || "Thực đơn";
+            const desc = card.getAttribute("data-product-desc") || "";
+            const imageUrl = card.getAttribute("data-product-image") || "";
+            const isAvailable = card.getAttribute("data-product-available") !== "false";
+
+            modalCategory.textContent = category;
+            modalStatus.textContent = isAvailable ? "Còn món" : "Hết món";
+            modalStatus.className = "modal-status " + (isAvailable ? "is-available" : "is-unavailable");
+            modalTitle.textContent = name;
+            modalDesc.textContent = desc;
+            modalPrice.textContent = "";
+
+            if (imageUrl) {
+                modalImg.src = imageUrl;
+                modalImg.alt = name;
+                modalImg.style.display = "block";
+                modalPlaceholder.style.display = "none";
+                modalImg.onerror = function () {
+                    modalImg.style.display = "none";
+                    modalPlaceholder.style.display = "flex";
+                };
+            } else {
+                modalImg.style.display = "none";
+                modalPlaceholder.style.display = "flex";
+            }
+
+            modalSizes.innerHTML = "";
+            const cardSizeButtons = card.querySelectorAll(".size-chip");
+            if (cardSizeButtons.length > 0) {
+                cardSizeButtons.forEach((btn, idx) => {
+                    const row = document.createElement("button");
+                    row.type = "button";
+                    row.className = "modal-size-row" + (btn.classList.contains("is-active") ? " is-active" : "");
+                    const label = document.createElement("span");
+                    label.textContent = btn.textContent.trim();
+                    const priceText = btn.getAttribute("data-price") || "";
+                    const price = document.createElement("strong");
+                    price.textContent = priceText;
+                    row.appendChild(label);
+                    row.appendChild(price);
+                    row.addEventListener("click", function () {
+                        modalSizes.querySelectorAll(".modal-size-row").forEach(el => el.classList.remove("is-active"));
+                        row.classList.add("is-active");
+                        modalPrice.textContent = priceText;
+                        selectCardSize(btn);
+                    });
+                    modalSizes.appendChild(row);
+                    if (idx === 0 && !modalPrice.textContent) {
+                        modalPrice.textContent = priceText;
+                    }
+                });
+                const activePriceEl = card.querySelector(".product-card__price");
+                if (activePriceEl && activePriceEl.textContent.trim()) {
+                    modalPrice.textContent = activePriceEl.textContent.trim();
+                }
+            } else {
+                const emptySize = document.createElement("div");
+                emptySize.className = "modal-size-empty";
+                emptySize.textContent = "Chưa cấu hình kích cỡ riêng — vui lòng liên hệ quầy.";
+                modalSizes.appendChild(emptySize);
+                const cardPrice = card.querySelector(".product-card__price");
+                modalPrice.textContent = cardPrice ? cardPrice.textContent.trim() : "Liên hệ";
+            }
+
+            modal.classList.add("is-open");
+            modal.setAttribute("aria-hidden", "false");
+            document.body.style.overflow = "hidden";
+        }
+
+        function closeProductModal() {
+            const modal = document.getElementById("productModal");
+            modal.classList.remove("is-open");
+            modal.setAttribute("aria-hidden", "true");
+            document.body.style.overflow = "";
+        }
+        
+        document.getElementById("searchForm").addEventListener("submit", function (event) {
+            event.preventDefault();
+            clearTimeout(searchTimer);
+            keyword = document.getElementById("searchInput").value;
+            loadMenuFromBackend();
+        });
+
+        document.getElementById("searchInput").addEventListener("input", function (event) {
+            keyword = event.target.value;
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(loadMenuFromBackend, 300);
+        });
+
+        document.getElementById("resetFilterBtn").addEventListener("click", resetFilters);
+        document.getElementById("emptyResetBtn").addEventListener("click", resetFilters);
+
+        document.getElementById("productModal").addEventListener("click", function (event) {
+            if (event.target === this) {
+                closeProductModal();
+            }
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape") {
+                closeProductModal();
+            }
+        });
+
+        loadMenuFromBackend();
+    </script>
+</body>
+
+</html>

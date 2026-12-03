@@ -18,7 +18,7 @@ import jakarta.servlet.http.HttpSession;
 import utils.AuthUtil;
 import utils.ParamUtil;
 
-@WebServlet({ "/user-manage", "/admin/user-manage" })
+@WebServlet("/admin/user-manage")
 public class UserManageServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 

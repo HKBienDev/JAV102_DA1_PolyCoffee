@@ -19,6 +19,7 @@ public class UserDAO implements CrudDAO<User, Integer> {
                 .fullName(rs.getString("full_name"))
                 .email(rs.getString("email"))
                 .phone(rs.getString("phone"))
+                .address(rs.getString("address"))
                 .roleId(rs.getInt("role_id"))
                 .active(rs.getBoolean("is_active"))
                 .loyaltyPoints(rs.getInt("loyalty_points"))
@@ -29,8 +30,8 @@ public class UserDAO implements CrudDAO<User, Integer> {
     @Override
     public int create(User entity) {
         String sql = """
-                INSERT INTO users (username, password, full_name, email, phone, role_id, is_active, loyalty_points, created_at )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())
+                INSERT INTO users (username, password, full_name, email, phone, address, role_id, is_active, loyalty_points, created_at )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
                     """;
         try {
             return JdbcUtil.executeUpdate(sql,
@@ -39,6 +40,7 @@ public class UserDAO implements CrudDAO<User, Integer> {
                     entity.getFullName(),
                     entity.getEmail(),
                     entity.getPhone(),
+                    entity.getAddress(),
                     entity.getRoleId(),
                     entity.isActive(),
                     entity.getLoyaltyPoints());
@@ -51,7 +53,7 @@ public class UserDAO implements CrudDAO<User, Integer> {
     public int update(User entity) {
         String sql = """
                 UPDATE users
-                SET full_name = ?, email = ?, phone = ?, role_id = ?, is_active = ?, loyalty_points = ?
+                SET full_name = ?, email = ?, phone = ?, address = ?, role_id = ?, is_active = ?, loyalty_points = ?
                 WHERE id = ?
                 """;
         try {
@@ -59,6 +61,7 @@ public class UserDAO implements CrudDAO<User, Integer> {
                     entity.getFullName(),
                     entity.getEmail(),
                     entity.getPhone(),
+                    entity.getAddress(),
                     entity.getRoleId(),
                     entity.isActive(),
                     entity.getLoyaltyPoints(),
@@ -83,6 +86,15 @@ public class UserDAO implements CrudDAO<User, Integer> {
             return JdbcUtil.executeUpdate(sql, isActive, id);
         } catch (SQLException e) {
             throw new RuntimeException("Lỗi cập nhật trạng thái hoạt động User", e);
+        }
+    }
+
+    public int updateAddress(int id, String address) {
+        String sql = "UPDATE users SET address = ? WHERE id = ?";
+        try {
+            return JdbcUtil.executeUpdate(sql, address, id);
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi cập nhật địa chỉ User", e);
         }
     }
 
@@ -279,6 +291,28 @@ public class UserDAO implements CrudDAO<User, Integer> {
             throw new RuntimeException("Lỗi kiểm tra trùng số điện thoại", e);
         } finally {
             closeResultSet(rs);
+        }
+    }
+
+    /** Tìm khách hàng chính xác theo số điện thoại (dùng cho POS tìm thành viên) */
+    public User findByPhone(String phone) {
+        if (phone == null || phone.isBlank()) {
+            return null;
+        }
+        String sql = "SELECT * FROM users WHERE TRIM(phone) = TRIM(?) LIMIT 1";
+        List<User> list = findBySql(sql, phone);
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    /** Cộng hoặc trừ điểm tích lũy cho thành viên (không để âm) */
+    public int addLoyaltyPoints(int userId, int pointsDelta) {
+        String sql = "UPDATE users SET loyalty_points = "
+                + "GREATEST(0, COALESCE(loyalty_points, 0) + ?) "
+                + "WHERE id = ?";
+        try {
+            return JdbcUtil.executeUpdate(sql, pointsDelta, userId);
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi cập nhật điểm tích lũy", e);
         }
     }
 }

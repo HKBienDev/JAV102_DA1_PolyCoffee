@@ -17,6 +17,7 @@ public class User {
     private String fullName;
     private String email;
     private String phone;
+    private String address;
     private int roleId;
     private boolean active;
     private int loyaltyPoints;

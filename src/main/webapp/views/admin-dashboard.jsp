@@ -304,6 +304,29 @@
                                                     <polyline points="9 18 15 12 9 6" />
                                                 </svg>
                                             </a>
+                                            <a href="${pageContext.request.contextPath}/admin/order-manage"
+                                                class="quick-card">
+                                                <div class="quick-icon" aria-hidden="true">
+                                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                                        stroke-linejoin="round">
+                                                        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                                                        <path d="M3 6h18" />
+                                                        <path d="M16 10a4 4 0 0 1-8 0" />
+                                                    </svg>
+                                                </div>
+                                                <div class="quick-info">
+                                                    <h3>Quản lý hóa đơn</h3>
+                                                    <p>Tra cứu và lọc ${not empty totalOrders ? totalOrders : 0}
+                                                        hóa đơn bán hàng</p>
+                                                </div>
+                                                <svg class="quick-arrow" width="18" height="18" viewBox="0 0 24 24"
+                                                    fill="none" stroke="currentColor" stroke-width="2"
+                                                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                    <polyline points="9 18 15 12 9 6" />
+                                                </svg>
+                                            </a>
+
                                         </div>
 
                                         <div class="quick-note">
@@ -313,100 +336,102 @@
                                     </div>
                                 </section>
 
-                                <!-- ===== BẢNG 5 ĐƠN HÀNG GẦN NHẤT ===== -->
-                                <section class="panel" aria-label="Danh sách đơn hàng gần nhất">
-                                    <div class="panel-header">
-                                        <div>
-                                            <h2>5 đơn hàng gần nhất</h2>
-                                            <p class="panel-sub">Cập nhật tự động theo thời gian tạo đơn mới nhất</p>
-                                        </div>
+                                <div class="panel-header">
+                                    <div>
+                                        <h2>5 đơn hàng gần nhất</h2>
+                                        <p class="panel-sub">Cập nhật tự động theo thời gian tạo đơn mới nhất</p>
                                     </div>
+                                    <a href="${pageContext.request.contextPath}/admin/order-manage" class="metric-chip"
+                                        style="text-decoration: none;">
+                                        Xem tất cả &rarr;
+                                    </a>
+                                </div>
 
-                                    <div class="table-wrapper">
-                                        <table class="orders-table">
-                                            <thead>
-                                                <tr>
-                                                    <th>Mã đơn</th>
-                                                    <th>Khách hàng</th>
-                                                    <th>Loại đơn</th>
-                                                    <th>Thanh toán</th>
-                                                    <th class="text-right">Thành tiền</th>
-                                                    <th>Trạng thái</th>
-                                                    <th class="text-right">Thời gian</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <c:choose>
-                                                    <c:when test="${empty recentOrders}">
+                                <div class="table-wrapper">
+                                    <table class="orders-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Mã đơn</th>
+                                                <th>Khách hàng</th>
+                                                <th>Loại đơn</th>
+                                                <th>Thanh toán</th>
+                                                <th class="text-right">Thành tiền</th>
+                                                <th>Trạng thái</th>
+                                                <th class="text-right">Thời gian</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <c:choose>
+                                                <c:when test="${empty recentOrders}">
+                                                    <tr>
+                                                        <td colspan="7" class="empty-state">
+                                                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none"
+                                                                stroke="currentColor" stroke-width="1.6"
+                                                                stroke-linecap="round" stroke-linejoin="round"
+                                                                aria-hidden="true">
+                                                                <path
+                                                                    d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                                                                <path d="M3 6h18" />
+                                                            </svg>
+                                                            <p>Chưa có đơn hàng nào trong hệ thống.</p>
+                                                        </td>
+                                                    </tr>
+                                                </c:when>
+                                                <c:otherwise>
+                                                    <c:forEach var="o" items="${recentOrders}">
                                                         <tr>
-                                                            <td colspan="7" class="empty-state">
-                                                                <svg width="32" height="32" viewBox="0 0 24 24"
-                                                                    fill="none" stroke="currentColor" stroke-width="1.6"
-                                                                    stroke-linecap="round" stroke-linejoin="round"
-                                                                    aria-hidden="true">
-                                                                    <path
-                                                                        d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
-                                                                    <path d="M3 6h18" />
-                                                                </svg>
-                                                                <p>Chưa có đơn hàng nào trong hệ thống.</p>
+                                                            <td class="order-id tabular-nums">#${o.id}</td>
+                                                            <td>
+                                                                <c:out
+                                                                    value="${not empty o.customerName ? o.customerName : 'Khách lẻ'}" />
+                                                            </td>
+                                                            <td>
+                                                                <c:out
+                                                                    value="${not empty o.orderType ? o.orderType : 'Tại quầy'}" />
+                                                            </td>
+                                                            <td>
+                                                                <c:out
+                                                                    value="${not empty o.paymentMethod ? o.paymentMethod : '—'}" />
+                                                            </td>
+                                                            <td class="order-amount text-right tabular-nums">
+                                                                <fmt:formatNumber
+                                                                    value="${not empty o.finalAmount ? o.finalAmount : 0}"
+                                                                    type="number" maxFractionDigits="0" /> đ
+                                                            </td>
+                                                            <td>
+                                                                <c:choose>
+                                                                    <c:when test="${o.status == 'COMPLETED'}">
+                                                                        <span class="badge badge-completed">Hoàn
+                                                                            thành</span>
+                                                                    </c:when>
+                                                                    <c:when test="${o.status == 'PENDING'}">
+                                                                        <span class="badge badge-pending">Chờ xử
+                                                                            lý</span>
+                                                                    </c:when>
+                                                                    <c:when test="${o.status == 'CANCELLED'}">
+                                                                        <span class="badge badge-cancelled">Đã
+                                                                            hủy</span>
+                                                                    </c:when>
+                                                                    <c:otherwise>
+                                                                        <span class="badge badge-other">
+                                                                            <c:out value="${o.status}" />
+                                                                        </span>
+                                                                    </c:otherwise>
+                                                                </c:choose>
+                                                            </td>
+                                                            <td class="text-right tabular-nums">
+                                                                <c:if test="${not empty o.orderDate}">
+                                                                    <fmt:formatDate value="${o.orderDate}"
+                                                                        pattern="dd/MM/yyyy HH:mm" />
+                                                                </c:if>
                                                             </td>
                                                         </tr>
-                                                    </c:when>
-                                                    <c:otherwise>
-                                                        <c:forEach var="o" items="${recentOrders}">
-                                                            <tr>
-                                                                <td class="order-id tabular-nums">#${o.id}</td>
-                                                                <td>
-                                                                    <c:out
-                                                                        value="${not empty o.customerName ? o.customerName : 'Khách lẻ'}" />
-                                                                </td>
-                                                                <td>
-                                                                    <c:out
-                                                                        value="${not empty o.orderType ? o.orderType : 'Tại quầy'}" />
-                                                                </td>
-                                                                <td>
-                                                                    <c:out
-                                                                        value="${not empty o.paymentMethod ? o.paymentMethod : '—'}" />
-                                                                </td>
-                                                                <td class="order-amount text-right tabular-nums">
-                                                                    <fmt:formatNumber
-                                                                        value="${not empty o.finalAmount ? o.finalAmount : 0}"
-                                                                        type="number" maxFractionDigits="0" /> đ
-                                                                </td>
-                                                                <td>
-                                                                    <c:choose>
-                                                                        <c:when test="${o.status == 'COMPLETED'}">
-                                                                            <span class="badge badge-completed">Hoàn
-                                                                                thành</span>
-                                                                        </c:when>
-                                                                        <c:when test="${o.status == 'PENDING'}">
-                                                                            <span class="badge badge-pending">Chờ xử
-                                                                                lý</span>
-                                                                        </c:when>
-                                                                        <c:when test="${o.status == 'CANCELLED'}">
-                                                                            <span class="badge badge-cancelled">Đã
-                                                                                hủy</span>
-                                                                        </c:when>
-                                                                        <c:otherwise>
-                                                                            <span class="badge badge-other">
-                                                                                <c:out value="${o.status}" />
-                                                                            </span>
-                                                                        </c:otherwise>
-                                                                    </c:choose>
-                                                                </td>
-                                                                <td class="text-right tabular-nums">
-                                                                    <c:if test="${not empty o.orderDate}">
-                                                                        <fmt:formatDate value="${o.orderDate}"
-                                                                            pattern="dd/MM/yyyy HH:mm" />
-                                                                    </c:if>
-                                                                </td>
-                                                            </tr>
-                                                        </c:forEach>
-                                                    </c:otherwise>
-                                                </c:choose>
-                                            </tbody>
-                                        </table>
-                                    </div>
+                                                    </c:forEach>
+                                                </c:otherwise>
+                                            </c:choose>
+                                        </tbody>
+                                    </table>
+                                </div>
                                 </section>
                             </main>
                         </div>

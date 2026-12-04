@@ -141,4 +141,43 @@ public class OrderItemDAO implements CrudDAO<OrderItem, Integer> {
         } catch (SQLException ignored) {
         }
     }
+    
+    public List<dto.OrderItemDetail> findDetailByOrderId(int orderId) {
+        String sql = """
+                SELECT
+                    p.name AS product_name,
+                    ps.size AS product_size,
+                    oi.quantity,
+                    oi.unit_price,
+                    oi.subtotal,
+                    oi.sugar_level,
+                    oi.ice_level
+                FROM order_items oi
+                JOIN product_sizes ps ON oi.product_size_id = ps.id
+                JOIN products p ON ps.product_id = p.id
+                WHERE oi.order_id = ?
+                ORDER BY oi.id ASC
+                """;
+        List<dto.OrderItemDetail> list = new ArrayList<>();
+        ResultSet rs = null;
+        try {
+            rs = JdbcUtil.executeQuery(sql, orderId);
+            while (rs.next()) {
+                list.add(dto.OrderItemDetail.builder()
+                        .productName(rs.getString("product_name"))
+                        .size(rs.getString("product_size"))
+                        .quantity(rs.getInt("quantity"))
+                        .unitPrice(rs.getBigDecimal("unit_price"))
+                        .subtotal(rs.getBigDecimal("subtotal"))
+                        .sugarLevel(rs.getString("sugar_level"))
+                        .iceLevel(rs.getString("ice_level"))
+                        .build());
+            }
+            return list;
+        } catch (SQLException ex) {
+            throw new RuntimeException("Lỗi lấy chi tiết hóa đơn #" + orderId, ex);
+        } finally {
+            close(rs);
+        }
+    }
 }

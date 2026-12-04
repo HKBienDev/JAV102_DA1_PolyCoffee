@@ -119,8 +119,7 @@
                                                     </c:when>
                                                 </c:choose>
 
-                                                <a href="javascript:void(0)"
-                                                    onclick="alert('Chức năng đang phát triển!')">Thông tin tài
+                                                <a href="${pageContext.request.contextPath}/profile">Thông tin tài
                                                     khoản</a>
                                                 <a href="javascript:void(0)"
                                                     onclick="alert('Chức năng đang phát triển!')">Đơn hàng của tôi</a>

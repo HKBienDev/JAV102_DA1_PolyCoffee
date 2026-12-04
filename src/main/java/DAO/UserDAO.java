@@ -77,6 +77,19 @@ public class UserDAO implements CrudDAO<User, Integer> {
         }
     }
 
+    public boolean updateProfile(User user) {
+        String sql = "UPDATE users SET full_name = ?, phone = ?, email = ? WHERE id = ?";
+        try {
+            return JdbcUtil.executeUpdate(sql,
+                    user.getFullName(),
+                    user.getPhone(),
+                    user.getEmail(),
+                    user.getId()) > 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("Lỗi cập nhật thông tin cá nhân User", e);
+        }
+    }
+
     public int updateActive(int id, boolean isActive) {
         String sql = "UPDATE users SET is_active = ? WHERE id = ?";
         try {

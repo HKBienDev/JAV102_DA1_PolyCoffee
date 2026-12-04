@@ -189,6 +189,14 @@
                                                                 autocomplete="tel" placeholder="09xxxxxxxx">
                                                         </div>
                                                         <div class="field">
+                                                            <label for="customerAddress">Địa chỉ giao hàng</label>
+                                                            <input type="text" id="customerAddress"
+                                                                name="customerAddress" required maxlength="255"
+                                                                value="<c:out value='${sessionScope.currentUser.address}'/>"
+                                                                autocomplete="street-address"
+                                                                placeholder="Số nhà, tên đường, phường/xã, quận/huyện...">
+                                                        </div>
+                                                        <div class="field">
                                                             <label for="note">Ghi chú</label>
                                                             <textarea id="note" name="note" rows="2" maxlength="255"
                                                                 placeholder="Ví dụ: ít ngọt, giao giờ nghỉ trưa..."></textarea>

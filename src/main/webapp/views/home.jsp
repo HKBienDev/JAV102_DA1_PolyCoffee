@@ -324,7 +324,7 @@
                         const CONTEXT_PATH = "${pageContext.request.contextPath}";
                         const IS_LOGGED_IN = "${not empty sessionScope.currentUser}" === "true";
                         const GUEST_HISTORY_KEY = "polycoffee_guest_search_history";
-                        const CART_KEY = "polycoffee_cart";
+
                         let currentModalCard = null;
 
                         // ===== 1. CHỌN SIZE & POPUP CHI TIẾT SẢN PHẨM =====
@@ -573,41 +573,50 @@
                             });
                         }
 
-                        // ===== 4. GIỎ HÀNG =====
-                        function getCart() {
-                            try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; }
-                            catch (e) { return []; }
-                        }
+                        // ===== 4. GIỎ HÀNG (lưu trên Session server) =====
+                        localStorage.removeItem("polycoffee_cart");
 
-                        function updateCartBadge() {
-                            const badge = document.getElementById("navCartBadge");
-                            if (!badge) return;
-                            const total = getCart().reduce((sum, item) => sum + (item.qty || 1), 0);
-                            badge.textContent = total;
-                        }
-
-                        function addToCartFromCard(triggerEl) {
+                        async function addToCartFromCard(triggerEl) {
                             const card = triggerEl.classList.contains("product-card")
                                 ? triggerEl
                                 : triggerEl.closest(".product-card");
                             if (!card) return;
-                            const id = card.getAttribute("data-product-id");
+
                             const name = card.getAttribute("data-product-name");
                             const activeSize = card.querySelector(".size-chip.is-active");
-                            const size = activeSize ? activeSize.getAttribute("data-size") : "Mặc định";
-                            const priceText = activeSize
-                                ? activeSize.getAttribute("data-price")
-                                : (card.querySelector(".product-card__price")?.textContent.trim() || "0");
+                            const productSizeId = activeSize ? activeSize.getAttribute("data-size-id") : "";
+                            const size = activeSize ? activeSize.getAttribute("data-size") : "";
 
-                            const cart = getCart();
-                            const existing = cart.find(i => i.id === id && i.size === size);
-                            if (existing) {
-                                existing.qty += 1;
-                            } else {
-                                cart.push({ id, name, size, priceText, qty: 1 });
+                            if (!productSizeId) {
+                                alert("Sản phẩm này chưa có kích cỡ để đặt hàng.");
+                                return;
                             }
-                            localStorage.setItem(CART_KEY, JSON.stringify(cart));
-                            updateCartBadge();
+
+                            const body = new URLSearchParams({
+                                action: "add",
+                                productSizeId: productSizeId,
+                                quantity: "1",
+                                sugarLevel: "100%",
+                                iceLevel: "100%"
+                            });
+
+                            const res = await fetch(CONTEXT_PATH + "/cart", {
+                                method: "POST",
+                                headers: {
+                                    "Content-Type": "application/x-www-form-urlencoded",
+                                    "X-Requested-With": "XMLHttpRequest"
+                                },
+                                body: body.toString()
+                            });
+
+                            const data = await res.json();
+                            if (!res.ok) {
+                                alert(data.error || "Không thể thêm vào giỏ hàng.");
+                                return;
+                            }
+
+                            const badge = document.getElementById("navCartBadge");
+                            if (badge) badge.textContent = data.totalQuantity;
                             alert("Đã thêm \"" + name + "\" (Size " + size + ") vào giỏ hàng!");
                         }
 
@@ -617,8 +626,6 @@
                                 closeProductModal();
                             }
                         }
-
-                        updateCartBadge();
                     </script>
                 </body>
 

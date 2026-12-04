@@ -6,17 +6,18 @@ import java.sql.Timestamp;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-// Thêm vào phần import:
-import DAO.ProductDAO;
-import DAO.ProductSizeDAO;
-import entity.Product;
-import entity.ProductSize;
 import DAO.CartDAO;
 import DAO.CartItemDAO;
 import DAO.OrderDAO;
 import DAO.OrderItemDAO;
+import DAO.UserDAO;
+// Thêm vào phần import:
+import DAO.ProductDAO;
+import DAO.ProductSizeDAO;
 import entity.Order;
 import entity.OrderItem;
+import entity.Product;
+import entity.ProductSize;
 import entity.User;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -49,6 +50,7 @@ public class CartController extends HttpServlet {
     private final OrderItemDAO orderItemDAO = new OrderItemDAO();
     private final ProductSizeDAO productSizeDAO = new ProductSizeDAO();
     private final ProductDAO productDAO = new ProductDAO();
+    private final UserDAO userDAO = new UserDAO();
 
     // =========================================================
     // GET /cart → Hiển thị trang giỏ hàng
@@ -115,21 +117,36 @@ public class CartController extends HttpServlet {
      * sugarLevel (String) — "100%", "70%", "50%", "0%"
      * iceLevel (String) — "100%", "70%", "50%", "0%"
      */
+
     private void doAdd(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        boolean isAjax = "XMLHttpRequest".equals(req.getHeader("X-Requested-With"));
         int productSizeId = ParamUtil.getInt(req, "productSizeId", 0);
         int quantity = ParamUtil.getInt(req, "quantity", 1);
         String sugarLevel = ParamUtil.getString(req, "sugarLevel", "100%");
         String iceLevel = ParamUtil.getString(req, "iceLevel", "100%");
 
         if (productSizeId <= 0 || quantity <= 0) {
+            if (isAjax) {
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                resp.setContentType("application/json; charset=UTF-8");
+                resp.getWriter().write("{\"error\":\"Dữ liệu không hợp lệ.\"}");
+                return;
+            }
             req.getSession(true).setAttribute("flashError", "Dữ liệu không hợp lệ.");
             resp.sendRedirect(req.getContextPath() + "/cart");
             return;
         }
 
         ProductSize ps = productSizeDAO.findById(productSizeId);
-        Product product = (ps != null) ? productDAO.findById(ps.getProductId()) : null;
+        Product product = (ps != null) ? productDAO.findById(ps.getProductId())
+                : null;
         if (ps == null || !ps.isAvailable() || product == null || !product.isAvailable()) {
+            if (isAjax) {
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                resp.setContentType("application/json; charset=UTF-8");
+                resp.getWriter().write("{\"error\":\"Sản phẩm không tồn tại hoặc đã ngừng bán.\"}");
+                return;
+            }
             req.getSession(true).setAttribute("flashError", "Sản phẩm không tồn tại hoặc đã ngừng bán.");
             resp.sendRedirect(req.getContextPath() + "/cart");
             return;
@@ -143,6 +160,11 @@ public class CartController extends HttpServlet {
         CartDAO cart = getOrCreateCart(req);
         cart.addItem(newItem);
 
+        if (isAjax) {
+            resp.setContentType("application/json; charset=UTF-8");
+            resp.getWriter().write("{\"totalQuantity\":" + cart.getTotalQuantity() + "}");
+            return;
+        }
         resp.sendRedirect(req.getContextPath() + "/cart");
     }
 
@@ -227,16 +249,26 @@ public class CartController extends HttpServlet {
         Integer customerId = (currentUser != null) ? currentUser.getId() : null;
 
         // Đọc thêm thông tin từ form checkout
-        String customerName = ParamUtil.getString(req, "customerName", "");
-        String customerPhone = ParamUtil.getString(req, "customerPhone", "");
-        String note = ParamUtil.getString(req, "note", "");
+        String customerName = ParamUtil.getString(req, "customerName", "").trim();
+        String customerPhone = ParamUtil.getString(req, "customerPhone", "").trim();
+        String customerAddress = ParamUtil.getString(req, "customerAddress", "").trim();
+        String note = ParamUtil.getString(req, "note", "").trim();
         String paymentMethod = ParamUtil.getString(req, "paymentMethod", "CASH");
 
-        if (customerName.isBlank() || customerPhone.isBlank()) {
-            req.getSession(true).setAttribute("flashError", "Vui lòng nhập tên và số điện thoại nhận hàng.");
+        if (customerName.isBlank() || customerPhone.isBlank() || customerAddress.isBlank()) {
+            req.getSession(true).setAttribute("flashError", "Vui lòng nhập đầy đủ họ tên, số điện thoại và địa chỉ.");
             resp.sendRedirect(req.getContextPath() + "/cart");
             return;
         }
+
+        // Lưu địa chỉ vào tài khoản để lần sau tự động điền
+        if (currentUser != null && !customerAddress.equals(currentUser.getAddress())) {
+            userDAO.updateAddress(currentUser.getId(), customerAddress);
+            currentUser.setAddress(customerAddress);
+        }
+
+        String fullNote = "Địa chỉ: " + customerAddress + (note.isBlank() ? "" : " | Ghi chú: " + note);
+
         // Tính tổng tiền
         BigDecimal totalAmount = cart.getTotalAmount();
         BigDecimal discountAmount = BigDecimal.ZERO; // Chưa có voucher → discount = 0
@@ -248,7 +280,7 @@ public class CartController extends HttpServlet {
                 .staffId(null) // Khách đặt online → không có nhân viên
                 .shiftId(null)
                 .pagerId(null)
-                .orderType("ONLINE") // Đặt qua web
+                .orderType("DELIVERY") // Đặt qua web
                 .totalAmount(totalAmount)
                 .discountAmount(discountAmount)
                 .finalAmount(finalAmount)
@@ -256,10 +288,9 @@ public class CartController extends HttpServlet {
                 .paymentMethod(paymentMethod)
                 .customerName(customerName)
                 .customerPhone(customerPhone)
-                .note(note)
+                .note(fullNote)
                 .orderDate(new Timestamp(System.currentTimeMillis()))
                 .build();
-
         // Lưu Order vào DB → orderDAO.create sẽ set lại order.id sau khi INSERT
         // RETURNING id
         int result = orderDAO.create(order);

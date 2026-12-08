@@ -73,8 +73,7 @@
                             </div>
 
                             <nav class="nav-links" aria-label="Điều hướng chính">
-                                <a href="${pageContext.request.contextPath}/home" class="nav-link is-active">Trang
-                                    chủ</a>
+                                <a href="${pageContext.request.contextPath}/my-orders" class="nav-link">Lịch sử đơn</a>
                                 <a href="#menu-section" class="nav-link">Thực đơn</a>
 
                                 <!-- Nút Giỏ hàng -->

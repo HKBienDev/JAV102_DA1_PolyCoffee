@@ -6,8 +6,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import DAO.OrderDAO;
+import DAO.OrderItemDAO;
 import DAO.UserDAO;
 import entity.Order;
 import entity.User;
@@ -16,6 +18,7 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import utils.ParamUtil;
 
 @WebServlet("/admin/order-manage")
@@ -24,9 +27,21 @@ public class OrderManageServlet extends HttpServlet {
 
     private final OrderDAO orderDAO = new OrderDAO();
     private final UserDAO userDAO = new UserDAO();
+    private final OrderItemDAO orderItemDAO = new OrderItemDAO();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        HttpSession session = req.getSession(false);
+        if (session != null) {
+            if (session.getAttribute("flashMessage") != null) {
+                req.setAttribute("message", session.getAttribute("flashMessage"));
+                session.removeAttribute("flashMessage");
+            }
+            if (session.getAttribute("flashError") != null) {
+                req.setAttribute("error", session.getAttribute("flashError"));
+                session.removeAttribute("flashError");
+            }
+        }
         try {
             // 1. Lấy danh sách hóa đơn (đã sắp xếp mới nhất lên đầu trong OrderDAO)
             List<Order> allOrders = orderDAO.findAll();
@@ -78,7 +93,22 @@ public class OrderManageServlet extends HttpServlet {
                 }
             }
 
-            req.setAttribute("orders", filteredOrders);
+         // 5. Phân trang 10 đơn hàng mỗi trang
+            int pageSize = 10;
+            int totalFiltered = filteredOrders.size();
+            int totalPages = Math.max(1, (int) Math.ceil((double) totalFiltered / pageSize));
+            int currentPage = ParamUtil.getInt(req, "page", 1);
+            if (currentPage < 1) currentPage = 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            int fromIndex = (currentPage - 1) * pageSize;
+            int toIndex = Math.min(fromIndex + pageSize, totalFiltered);
+            List<Order> pageOrders = filteredOrders.subList(fromIndex, toIndex);
+
+            req.setAttribute("orders", pageOrders);
+            req.setAttribute("totalFiltered", totalFiltered);
+            req.setAttribute("currentPage", currentPage);
+            req.setAttribute("totalPages", totalPages);
             req.setAttribute("staffMap", staffMap);
             req.setAttribute("totalOrders", totalOrders);
             req.setAttribute("completedOrders", completedOrders);
@@ -86,11 +116,50 @@ public class OrderManageServlet extends HttpServlet {
             req.setAttribute("totalRevenue", totalRevenue);
             req.setAttribute("keyword", keyword);
             req.setAttribute("selectedStatus", status);
+            
+         // 6. Nếu người dùng bấm "Xem chi tiết" -> tải thông tin đơn + danh sách món
+            int detailId = ParamUtil.getInt(req, "detailId", 0);
+            if (detailId > 0) {
+                Order detailOrder = orderDAO.findById(detailId);
+                if (detailOrder != null) {
+                    req.setAttribute("detailOrder", detailOrder);
+                    req.setAttribute("detailItems", orderItemDAO.findDetailByOrderId(detailId));
+                } else {
+                    req.setAttribute("error", "Không tìm thấy hóa đơn #" + detailId);
+                }
+            }
         } catch (RuntimeException exception) {
             exception.printStackTrace();
             req.setAttribute("error", "Lỗi tải danh sách hóa đơn: " + exception.getMessage());
         }
 
         req.getRequestDispatcher("/views/order-manage.jsp").forward(req, resp);
+    }
+
+    private static final Set<String> VALID_STATUSES = Set.of("PENDING", "PREPARING", "COMPLETED", "CANCELLED");
+
+    @Override
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        int orderId = ParamUtil.getInt(req, "orderId", 0);
+        String newStatus = ParamUtil.getString(req, "status", "").trim().toUpperCase();
+
+        if (orderId <= 0 || !VALID_STATUSES.contains(newStatus)) {
+            req.getSession(true).setAttribute("flashError", "Dữ liệu cập nhật trạng thái không hợp lệ.");
+        } else {
+            Order existing = orderDAO.findById(orderId);
+            if (existing == null) {
+                req.getSession(true).setAttribute("flashError", "Không tìm thấy đơn #" + orderId + ".");
+            } else if ("CANCELLED".equals(newStatus)
+                    && ("COMPLETED".equalsIgnoreCase(existing.getStatus())
+                        || "CANCELLED".equalsIgnoreCase(existing.getStatus()))) {
+                req.getSession(true).setAttribute("flashError",
+                        "Không thể hủy đơn #" + orderId + " vì đơn đang ở trạng thái " + existing.getStatus() + ".");
+            } else {
+                orderDAO.updateStatus(orderId, newStatus);
+                req.getSession(true).setAttribute("flashMessage",
+                        "Đã chuyển đơn #" + orderId + " sang trạng thái " + newStatus + ".");
+            }
+        }
+        resp.sendRedirect(req.getContextPath() + "/admin/order-manage");
     }
 }

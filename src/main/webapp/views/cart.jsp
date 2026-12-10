@@ -211,7 +211,7 @@
                                                             </label>
                                                             <label class="pay-option">
                                                                 <input type="radio" name="paymentMethod"
-                                                                    value="TRANSFER">
+                                                                    value="BANK_TRANSFER">
                                                                 <span>Chuyển khoản</span>
                                                             </label>
                                                         </fieldset>

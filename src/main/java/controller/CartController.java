@@ -255,6 +255,10 @@ public class CartController extends HttpServlet {
         String note = ParamUtil.getString(req, "note", "").trim();
         String paymentMethod = ParamUtil.getString(req, "paymentMethod", "CASH");
 
+        if (!"BANK_TRANSFER".equals(paymentMethod)) {
+            paymentMethod = "CASH";
+        }
+
         if (customerName.isBlank() || customerPhone.isBlank() || customerAddress.isBlank()) {
             req.getSession(true).setAttribute("flashError", "Vui lòng nhập đầy đủ họ tên, số điện thoại và địa chỉ.");
             resp.sendRedirect(req.getContextPath() + "/cart");

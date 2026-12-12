@@ -133,6 +133,18 @@ public class OrderDAO implements CrudDAO<Order, Integer> {
     public List<Order> findByCustomerId(int customerId) {
         return findBySql(BASE_SQL + " WHERE customer_id = ? ORDER BY order_date DESC, id DESC", customerId);
     }
+    
+    public List<Order> findByCustomerPhone(String phone) {
+        if (phone == null || phone.trim().isEmpty()) {
+            return new ArrayList<>();
+        }
+        // Chuẩn hóa: bỏ khoảng trắng/dấu gạch ngang để khách nhập "0901 234 567" vẫn khớp "0901234567"
+        String normalized = phone.replaceAll("[\\s.-]", "");
+        String sql = BASE_SQL
+                + " WHERE REPLACE(REPLACE(REPLACE(customer_phone, ' ', ''), '-', ''), '.', '') = ?"
+                + " ORDER BY order_date DESC, id DESC";
+        return findBySql(sql, normalized);
+    }
 
     public List<Order> findByFilter(String keyword, String status, String orderType, int page, int pageSize) {
         StringBuilder sql = new StringBuilder(BASE_SQL + " WHERE 1=1");

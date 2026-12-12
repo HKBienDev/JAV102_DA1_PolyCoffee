@@ -1,0 +1,16 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="PolyCoffee TestNG Suite" verbose="1">
+    <!-- Chạy riêng nhóm smoke theo Yêu cầu 2 (đổi include thành regression để chạy toàn bộ) -->
+    <test name="Smoke Tests">
+        <groups>
+            <run>
+                <include name="smoke" />
+            </run>
+        </groups>
+        <classes>
+            <class name="TestNG.AuthServletTestNG" />
+            <class name="TestNG.AuthFilterTestNG" />
+            <class name="TestNG.ProductAndOrderServletTestNG" />
+        </classes>
+    </test>
+</suite>

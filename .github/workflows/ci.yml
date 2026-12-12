@@ -1,0 +1,58 @@
+name: PolyCoffee CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, "test/**" ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout source code
+        uses: actions/checkout@v4
+
+      - name: 2. Setup JDK 25 & Maven cache
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+          cache: 'maven'
+
+      - name: 3. Run JUnit 5 Unit Tests
+        run: mvn test -Pjunit
+
+      - name: 4. Generate Surefire HTML Report (JUnit)
+        if: always()
+        run: mvn surefire-report:report-only
+
+      - name: 5. Upload JUnit Surefire Report Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-surefire-report
+          path: |
+            target/surefire-reports/
+            target/reports/
+
+      - name: 6. Run TestNG Smoke Suite
+        run: mvn test -Ptestng
+
+      - name: 7. Upload TestNG HTML Report Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testng-html-report
+          path: target/surefire-reports/
+
+      - name: 8. Package WAR (Verify deployable build)
+        run: mvn package -DskipTests
+
+      - name: 9. Upload PolyCoffee WAR Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: polycoffee-war
+          path: target/*.war

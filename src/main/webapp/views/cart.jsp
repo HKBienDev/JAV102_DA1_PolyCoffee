@@ -170,6 +170,7 @@
                                             <%-- Tóm tắt & thanh toán --%>
                                                 <aside class="summary" aria-label="Thông tin đặt hàng">
                                                     <h2>Thông tin đặt hàng</h2>
+                                                    <a href="${ctx}/checkout" class="btn btn-primary" style="display:block;text-align:center;margin-bottom:14px;text-decoration:none;">Áp dụng Voucher &amp; Thanh toán &rarr;</a>
 
                                                     <form action="${ctx}/cart" method="post" id="checkoutForm">
                                                         <input type="hidden" name="action" value="checkout">

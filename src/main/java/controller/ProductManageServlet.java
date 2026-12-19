@@ -190,21 +190,22 @@ public class ProductManageServlet extends HttpServlet {
     private void handleDelete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         int id = ParamUtil.getInt(req, "id", 0);
         Product existing = productDAO.findById(id);
-        String existingImg = existing.getImageUrl();
-        if (existingImg != null) {
-            if (existingImg.contains("res.cloudinary.com")) {
-                FileUtil.delete(req, UPLOAD_FOLDER, existingImg);
-            } else if (existingImg.startsWith("uploads/products/")) {
-                String fileName = existingImg.substring("uploads/products/".length());
-                FileUtil.delete(req, UPLOAD_FOLDER, fileName);
-            }
+        if (existing == null) {
+            setFlashError(req, "Không tìm thấy sản phẩm cần xóa!");
+            resp.sendRedirect(getBaseUrl(req));
+            return;
         }
 
         try {
             productDAO.delete(id);
-            if (existing.getImageUrl() != null && existing.getImageUrl().startsWith("uploads/products/")) {
-                String fileName = existing.getImageUrl().substring("uploads/products/".length());
-                FileUtil.delete(req, UPLOAD_FOLDER, fileName);
+            String existingImg = existing.getImageUrl();
+            if (existingImg != null) {
+                if (existingImg.contains("res.cloudinary.com")) {
+                    FileUtil.delete(req, UPLOAD_FOLDER, existingImg);
+                } else if (existingImg.startsWith("uploads/products/")) {
+                    String fileName = existingImg.substring("uploads/products/".length());
+                    FileUtil.delete(req, UPLOAD_FOLDER, fileName);
+                }
             }
             setFlashMessage(req, "Đã xóa sản phẩm '" + existing.getName() + "'!");
         } catch (RuntimeException e) {
@@ -234,9 +235,9 @@ public class ProductManageServlet extends HttpServlet {
     private String resolveImageUrl(HttpServletRequest req, String oldImageUrl) throws IOException, ServletException {
         String contentType = req.getContentType();
         if (contentType != null && contentType.toLowerCase().startsWith("multipart/")) {
-            String uploadedFileName = FileUtil.upload(req, "imageFile", UPLOAD_FOLDER);
-            if (uploadedFileName != null) {
-                return "uploads/products/" + uploadedFileName;
+            String uploadedUrl = FileUtil.upload(req, "imageFile", UPLOAD_FOLDER);
+            if (uploadedUrl != null) {
+                return uploadedUrl;
             }
         }
         String inputUrl = ParamUtil.getString(req, "imageUrl", "");

@@ -4,8 +4,10 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import DAO.CategoryDAO;
 import DAO.ProductSearchDAO;
@@ -44,6 +46,7 @@ public class HomeServlet extends HttpServlet {
         Map<Integer, String> categoryMap = new HashMap<>();
         Map<Integer, List<ProductSize>> productSizesMap = new HashMap<>();
         Map<Integer, BigDecimal> minPriceMap = new HashMap<>();
+        Set<String> availableSizes = new LinkedHashSet<>();
 
         try {
             categories = categoryDAO.findAllActive();
@@ -70,7 +73,7 @@ public class HomeServlet extends HttpServlet {
             searchHistory = productSearchDAO.getSearchHistoryByUser(currentUser.getId(), 8);
         }
 
-            loadProductSizes(productSizesMap, minPriceMap);
+            loadProductSizes(productSizesMap, minPriceMap, availableSizes);
         } catch (RuntimeException e) {
             e.printStackTrace();
             req.setAttribute("error", "Không thể tải danh sách sản phẩm từ cơ sở dữ liệu: " + e.getMessage());
@@ -85,6 +88,8 @@ public class HomeServlet extends HttpServlet {
         req.setAttribute("selectedCategoryId", selectedCategoryId);
         req.setAttribute("keyword", keyword);
         req.setAttribute("totalProducts", products.size());
+        req.setAttribute("availableSizeCount", availableSizes.size());
+        req.setAttribute("availableSizeLabel", String.join(" / ", availableSizes));
 
         String format = ParamUtil.getString(req, "format", "");
         if ("json".equalsIgnoreCase(format)) {
@@ -97,11 +102,15 @@ public class HomeServlet extends HttpServlet {
     }
 
 
-    private void loadProductSizes(Map<Integer, List<ProductSize>> sizesMap, Map<Integer, BigDecimal> minPriceMap) {
+    private void loadProductSizes(Map<Integer, List<ProductSize>> sizesMap, Map<Integer, BigDecimal> minPriceMap,
+            Set<String> availableSizes) {
         try {
             List<ProductSize> allSizes = productSizeDAO.findAllAvailable();
             for (ProductSize ps : allSizes) {
                 sizesMap.computeIfAbsent(ps.getProductId(), k -> new ArrayList<>()).add(ps);
+                if (ps.getSize() != null && !ps.getSize().trim().isEmpty()) {
+                    availableSizes.add(ps.getSize().trim());
+                }
                 BigDecimal currentMin = minPriceMap.get(ps.getProductId());
                 if (ps.getPrice() != null && (currentMin == null || ps.getPrice().compareTo(currentMin) < 0)) {
                     minPriceMap.put(ps.getProductId(), ps.getPrice());

@@ -4,7 +4,7 @@
     <test name="Smoke Tests">
         <groups>
             <run>
-                <include name="smoke" />
+                <include name="regression" />
             </run>
         </groups>
         <classes>

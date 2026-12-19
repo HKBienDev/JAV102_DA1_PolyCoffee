@@ -162,9 +162,13 @@ public class ProductManageServlet extends HttpServlet {
 
         String oldImage = existing.getImageUrl();
         String newImage = resolveImageUrl(req, oldImage);
-        if (oldImage != null && !oldImage.equals(newImage) && oldImage.startsWith("uploads/products/")) {
-            String oldFileName = oldImage.substring("uploads/products/".length());
-            FileUtil.delete(req, UPLOAD_FOLDER, oldFileName);
+        if (oldImage != null && !oldImage.equals(newImage)) {
+            if (oldImage.contains("res.cloudinary.com")) {
+                FileUtil.delete(req, UPLOAD_FOLDER, oldImage);
+            } else if (oldImage.startsWith("uploads/products/")) {
+                String oldFileName = oldImage.substring("uploads/products/".length());
+                FileUtil.delete(req, UPLOAD_FOLDER, oldFileName);
+            }
         }
 
         Product updatedProduct = Product.builder()
@@ -186,10 +190,14 @@ public class ProductManageServlet extends HttpServlet {
     private void handleDelete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         int id = ParamUtil.getInt(req, "id", 0);
         Product existing = productDAO.findById(id);
-        if (existing == null) {
-            setFlashError(req, "Không tìm thấy sản phẩm cần xóa!");
-            resp.sendRedirect(getBaseUrl(req));
-            return;
+        String existingImg = existing.getImageUrl();
+        if (existingImg != null) {
+            if (existingImg.contains("res.cloudinary.com")) {
+                FileUtil.delete(req, UPLOAD_FOLDER, existingImg);
+            } else if (existingImg.startsWith("uploads/products/")) {
+                String fileName = existingImg.substring("uploads/products/".length());
+                FileUtil.delete(req, UPLOAD_FOLDER, fileName);
+            }
         }
 
         try {

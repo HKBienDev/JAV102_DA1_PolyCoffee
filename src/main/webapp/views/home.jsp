@@ -163,8 +163,10 @@
                                         <span>Hạt cà phê rang mới mỗi tuần</span>
                                     </div>
                                     <div class="highlight-stat">
-                                        <strong>3 Size</strong>
-                                        <span>Linh hoạt lựa chọn S / M / L</span>
+                                        <strong>${availableSizeCount} Size</strong>
+                                        <span>Linh hoạt lựa chọn
+                                            <c:out value="${availableSizeLabel}" />
+                                        </span>
                                     </div>
                                     <div class="highlight-stat">
                                         <strong>Tươi mới</strong>
@@ -318,7 +320,7 @@
                             </div>
                         </div>
                     </footer>
-
+                    <div id="toastContainer"></div>
                     <script>
                         const CONTEXT_PATH = "${pageContext.request.contextPath}";
                         const IS_LOGGED_IN = "${not empty sessionScope.currentUser}" === "true";
@@ -573,6 +575,23 @@
                         }
 
                         // ===== 4. GIỎ HÀNG (lưu trên Session server) =====
+
+                        function showToast(message, isError = false) {
+                            const container = document.getElementById("toastContainer");
+                            if (!container) return;
+
+                            const toast = document.createElement("div");
+                            toast.className = "toast" + (isError ? " is-error" : "");
+                            toast.textContent = message;
+                            container.appendChild(toast);
+
+                            setTimeout(() => toast.classList.add("is-show"), 10);
+                            setTimeout(() => {
+                                toast.classList.remove("is-show");
+                                setTimeout(() => toast.remove(), 250);
+                            }, 2500);
+                        }
+
                         localStorage.removeItem("polycoffee_cart");
 
                         async function addToCartFromCard(triggerEl) {
@@ -587,7 +606,7 @@
                             const size = activeSize ? activeSize.getAttribute("data-size") : "";
 
                             if (!productSizeId) {
-                                alert("Sản phẩm này chưa có kích cỡ để đặt hàng.");
+                                showToast("Sản phẩm này chưa có kích cỡ để đặt hàng.", true);
                                 return;
                             }
 
@@ -610,13 +629,13 @@
 
                             const data = await res.json();
                             if (!res.ok) {
-                                alert(data.error || "Không thể thêm vào giỏ hàng.");
+                                showToast(data.error || "Không thể thêm vào giỏ hàng.", true);
                                 return;
                             }
 
                             const badge = document.getElementById("navCartBadge");
                             if (badge) badge.textContent = data.totalQuantity;
-                            alert("Đã thêm \"" + name + "\" (Size " + size + ") vào giỏ hàng!");
+                            showToast('Đã thêm "' + name + '" (Size ' + size + ') vào giỏ hàng!');
                         }
 
                         function addToCartFromModal() {

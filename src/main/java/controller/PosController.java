@@ -3,7 +3,10 @@ package controller;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import DAO.CartDAO;
 import DAO.CartItemDAO;
@@ -11,10 +14,12 @@ import DAO.CategoryDAO;
 import DAO.OrderDAO;
 import DAO.OrderItemDAO;
 import DAO.ProductDAO;
+import DAO.ProductSizeDAO;
 import entity.Category;
 import entity.Order;
 import entity.OrderItem;
 import entity.Product;
+import entity.ProductSize;
 import entity.User;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -43,6 +48,7 @@ public class PosController extends HttpServlet {
     private static final String POS_CART_KEY = "posCart";
 
     private final ProductDAO productDAO = new ProductDAO();
+    private final ProductSizeDAO productSizeDAO = new ProductSizeDAO();
     private final CategoryDAO categoryDAO = new CategoryDAO();
     private final OrderDAO orderDAO = new OrderDAO();
     private final OrderItemDAO orderItemDAO = new OrderItemDAO();
@@ -85,11 +91,18 @@ public class PosController extends HttpServlet {
         // Lấy danh sách tất cả danh mục (để hiển thị menu lọc bên trái)
         List<Category> categories = categoryDAO.findAll();
 
+        // Lấy danh sách size/giá đang bán theo từng sản phẩm
+        Map<Integer, List<ProductSize>> productSizesMap = new HashMap<>();
+        for (ProductSize ps : productSizeDAO.findAllAvailable()) {
+            productSizesMap.computeIfAbsent(ps.getProductId(), k -> new ArrayList<>()).add(ps);
+        }
+
         // Lấy giỏ hàng POS từ session
         CartDAO posCart = getOrCreatePosCart(req);
 
         // Đưa dữ liệu vào request để JSP dùng
         req.setAttribute("products", products);
+        req.setAttribute("productSizesMap", productSizesMap);
         req.setAttribute("categories", categories);
         req.setAttribute("posCart", posCart);
         req.setAttribute("selectedCategory", categoryId);
